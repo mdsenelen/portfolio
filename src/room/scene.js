@@ -4,7 +4,7 @@ import * as THREE from 'three'
 // Design-tool chrome (tweaks panel, edit-mode postMessage, CDN importmap) is gone;
 // links, profile copy, night mode and the desktop-view callback are injected instead.
 
-const TW = { sky: '#4aa8f0', wall: 'violet', drift: true, parallax: 1 }
+const TW = { sky: '#4aa8f0', wall: 'turquoise', drift: true, parallax: 1 }
 
 export function createRoom({ container, links = {}, profile = {}, onOpenDesktop, onOpenProjects, onTrackPlay, onFocusChange }) {
   const canvas = document.createElement('canvas')
@@ -86,40 +86,36 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
 
   /* ---------- room ---------- */
   const room = new THREE.Group(); room.name = 'room'; scene.add(room)
-  const WALLS = { violet: ['#ad8ed6', '#bfa3e4'], lavender: ['#b9a2e0', '#c8b5ec'], pink: ['#f2a6cf', '#f8bddb'], mint: ['#a8dcc8', '#bde8d8'], butter: ['#f2dc8e', '#f7e8a8'] }
+  const WALLS = { violet: ['#ad8ed6', '#bfa3e4'], lavender: ['#b9a2e0', '#c8b5ec'], pink: ['#f2a6cf', '#f8bddb'], mint: ['#a8dcc8', '#bde8d8'], butter: ['#f2dc8e', '#f7e8a8'], turquoise: ['#9cc5b8', '#aed2c6'] }
   function drawWall(g, w, h, [c1]) { g.fillStyle = c1; g.fillRect(0, 0, w, h) }
   const wallTex = canvasTex(512, 512, (g, w, h) => drawWall(g, w, h, WALLS[TW.wall] || WALLS.lavender))
   wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(10, 4)
-  const wallMat = M(0xffffff, { map: wallTex, roughness: 0.95, name: 'wall_violet' })
+  const wallMat = M(0xffffff, { map: wallTex, roughness: 0.95, name: 'wall_paint' })
   const wall = mesh(new THREE.PlaneGeometry(10, 3.6), wallMat, 'wall', room, 0, 1.8, -0.45)
   wall.castShadow = false
   const wallL = mesh(new THREE.PlaneGeometry(10, 3.6), wallMat, 'wall_left', room, -1.75, 1.8, 4.55); wallL.rotation.y = Math.PI / 2; wallL.castShadow = false
   const wallR = mesh(new THREE.PlaneGeometry(10, 3.6), wallMat, 'wall_right', room, 2.3, 1.8, 4.55); wallR.rotation.y = -Math.PI / 2; wallR.castShadow = false
   // ceiling: tall phone screens see above the walls, so close the room off (same paint as the walls)
   const ceiling = mesh(new THREE.PlaneGeometry(4.05, 10), wallMat, 'ceiling', room, 0.275, 3.6, 4.55); ceiling.rotation.x = Math.PI / 2; ceiling.castShadow = false
-  const bbM = M(0xe0338a, { roughness: 0.5, name: 'baseboard_pink' })
+  const bbM = M(0xe6d9bf, { roughness: 0.55, name: 'baseboard_cream' })
   mesh(box(0.02, 0.12, 10), bbM, 'baseboard_left', room, -1.74, 0.06, 4.55)
   mesh(box(0.02, 0.12, 10), bbM, 'baseboard_right', room, 2.29, 0.06, 4.55)
-  mesh(box(10, 0.12, 0.02), M(0xe0338a, { roughness: 0.5, name: 'baseboard_pink' }), 'baseboard', room, 0, 0.06, -0.44)
+  mesh(box(10, 0.12, 0.02), bbM, 'baseboard', room, 0, 0.06, -0.44)
 
   const floorTex = canvasTex(512, 512, (g, w) => {
-    const cols = ['#e8e06a', '#b6d558', '#efe87c', '#a9cd52']
+    const cols = ['#d4a56a', '#c4935a', '#dcb27a', '#bd8b52']
     for (let i = 0; i < 8; i++) {
       g.fillStyle = cols[i % 4]; g.fillRect(0, i * 64, w, 64)
-      g.fillStyle = 'rgba(90,100,20,.10)'; for (let k = 0; k < 30; k++) g.fillRect(Math.random() * w, i * 64 + 4 + Math.random() * 56, 30 + Math.random() * 110, 1)
+      g.fillStyle = 'rgba(90,55,20,.10)'; for (let k = 0; k < 30; k++) g.fillRect(Math.random() * w, i * 64 + 4 + Math.random() * 56, 30 + Math.random() * 110, 1)
       g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, i * 64 + 2, w, 2)
-      g.fillStyle = 'rgba(70,90,20,.45)'; g.fillRect(0, i * 64, w, 2)
-      g.fillRect((i * 211 + 60) % w, i * 64, 2, 64)
+      g.fillStyle = 'rgba(80,50,20,.45)'; g.fillRect(0, i * 64, w, 2)
     }
   })
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(5, 3)
   const floor = mesh(new THREE.PlaneGeometry(14, 8), M(0xffffff, { map: floorTex, roughness: 0.5, name: 'floor_wood' }), 'floor', room, 0, 0, 3.55)
   floor.rotation.x = -Math.PI / 2; floor.castShadow = false
 
-  const rugTex = canvasTex(1024, 256, (g, w, h) => {
-    const s = [['#ff4fa3', 84], ['#ffffff', 28], ['#9be34a', 72], ['#ffe14a', 60], ['#7c4dcc', 72], ['#16141a', 48], ['#ffffff', 28], ['#ff4fa3', 60], ['#9be34a', 72], ['#ffffff', 28]]
-    let x = 0, i = 0; while (x < w) { const [c, wd] = s[i++ % s.length]; g.fillStyle = c; g.fillRect(x, 0, wd, h); x += wd }
-  })
+  const rugTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#e4d5b7'; g.fillRect(0, 0, w, h) })
   const rug = new THREE.Group(); rug.name = 'rug_shag'; room.add(rug); rug.position.set(0.05, 0.002, 0.5)
   const furNoise = canvasTex(256, 256, (g, w, h) => { for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const v = Math.random() * 255 | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(x, y, 2, 2) } }, false)
   furNoise.wrapS = furNoise.wrapT = THREE.RepeatWrapping; furNoise.repeat.set(11, 11)
@@ -135,8 +131,16 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   /* ---------- desk ---------- */
   const TOP = 0.77
   const desk = new THREE.Group(); desk.name = 'desk'; scene.add(desk)
-  const deskMat = new THREE.MeshPhysicalMaterial({ color: 0x1b191d, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.25, name: 'desk_black_lacquer' })
-  const woodDark = M(0xf3eeee, { roughness: 0.4, name: 'desk_white' })
+  const deskGrain = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#a06f42'; g.fillRect(0, 0, w, h)
+    for (let k = 0; k < 140; k++) {
+      const y = Math.random() * h, a = 0.05 + Math.random() * 0.12
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(70,40,18,' + a + ')' : 'rgba(210,160,105,' + a + ')'
+      g.fillRect(0, y, w, 1 + Math.random() * 2.5)
+    }
+  })
+  const deskMat = new THREE.MeshPhysicalMaterial({ map: deskGrain, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4, name: 'desk_natural_wood' })
+  const woodDark = M(0x8a5e38, { roughness: 0.55, name: 'desk_wood_legs' })
   mesh(box(1.5, 0.04, 0.8), deskMat, 'desk_top', desk, 0, TOP - 0.02, 0)
   mesh(box(1.46, 0.025, 0.76), woodDark, 'desk_apron', desk, 0, TOP - 0.0525, 0)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(box(0.05, TOP - 0.065, 0.05), woodDark, 'desk_leg', desk, sx * 0.7, (TOP - 0.065) / 2, sz * 0.35)
@@ -263,7 +267,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   projectsBox.userData.focus = 'box'
   mesh(box(0.045, 0.025, 0.012), gold, 'projects_box_latch', projectsBox, 0, 0.17, 0.156)
   const notebookStack = stack('notebooks', -0.85, -0.16, [
-    { w: 0.148, h: 0.013, d: 0.21, c: 0xff5fae, r: 0.1, t: 0.003, rough: 0.7 },
+    { w: 0.148, h: 0.013, d: 0.21, c: 0x1e5a3a, r: 0.1, t: 0.003, rough: 0.7 },
     { w: 0.148, h: 0.013, d: 0.21, c: 0x9be34a, r: -0.12, t: 0.003, rough: 0.7 },
     { w: 0.148, h: 0.013, d: 0.21, c: 0xfaf6ee, r: 0.04, t: 0.003, rough: 0.7, band: true },
   ])
@@ -314,10 +318,25 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     const loop = half.map(p => new THREE.Vector3(p[0], p[1], 0)).concat(half.slice(1, -1).reverse().map(p => new THREE.Vector3(-p[0], p[1], 0)))
     const pts = new THREE.CatmullRomCurve3(loop, true, 'centripetal').getPoints(160).map(p => new THREE.Vector2(p.x, p.y))
     const shape = new THREE.Shape(pts)
-    const mahogany = M(0x4a2517, { roughness: 0.6, name: 'mahogany_dark' })
-    const top = M(0x5d301d, { roughness: 0.5, name: 'mahogany_top' })
-    const rosewood = M(0x22130d, { roughness: 0.45, name: 'rosewood' })
-    const neckM = M(0x3a1c10, { roughness: 0.55, name: 'mahogany_neck' })
+    // painted wood grain: long streaks that follow the guitar's length, so it reads as real timber
+    const grain = (base, dark, light, n, ry, rx = 1) => {
+      const t = canvasTex(256, 512, (c, w, h) => {
+        c.fillStyle = base; c.fillRect(0, 0, w, h)
+        for (let k = 0; k < n; k++) {
+          const x = Math.random() * w, a = 0.06 + Math.random() * 0.16, wd = 0.6 + Math.random() * 2.4
+          c.fillStyle = Math.random() < 0.6 ? dark.replace('A', a) : light.replace('A', a)
+          c.beginPath(); c.moveTo(x, 0)
+          for (let y = 0; y <= h; y += 32) c.lineTo(x + Math.sin(y * 0.02 + k) * 3 + (Math.random() - 0.5) * 1.2, y)
+          for (let y = h; y >= 0; y -= 32) c.lineTo(x + wd + Math.sin(y * 0.02 + k) * 3, y)
+          c.closePath(); c.fill()
+        }
+      })
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t
+    }
+    const mahogany = M(0xffffff, { map: grain('#6e3f26', 'rgba(40,18,8,A)', 'rgba(150,95,60,A)', 120, 2.0, 2.6), roughness: 0.42, name: 'mahogany_dark' })
+    const top = M(0xffffff, { map: grain('#b98450', 'rgba(110,65,30,A)', 'rgba(235,190,130,A)', 90, 2.0, 2.6), roughness: 0.38, name: 'mahogany_top' })
+    const rosewood = M(0x2a1710, { roughness: 0.45, name: 'rosewood' })
+    const neckM = M(0xffffff, { map: grain('#7a4a2c', 'rgba(45,22,10,A)', 'rgba(170,115,70,A)', 40, 1, 1), roughness: 0.45, name: 'mahogany_neck' })
     const chrome = M(0xd4d4d8, { metalness: 1, roughness: 0.22, name: 'chrome' })
     const cream = M(0xd8c9a8, { roughness: 0.5, name: 'rosette_cream' })
     const black = M(0x0b0707, { roughness: 0.2, name: 'pickguard_black' })
@@ -386,10 +405,10 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   }
   const pgL = pageTex(0), pgR = pageTex(1); drawPage(pgL, 0); drawPage(pgR, 1)
   {
-    const b = book(0.148, 0.014, 0.21, 0xff5fae, 'notebook_closed', { t: 0.003, rough: 0.7, band: true }); b.rotation.y = Math.PI / 2; openNb.add(b)
+    const b = book(0.148, 0.014, 0.21, 0x1e5a3a, 'notebook_closed', { t: 0.003, rough: 0.7, band: true }); b.rotation.y = Math.PI / 2; openNb.add(b)
   }
 
-  /* ---------- room dressing: cork noticeboard, pink bench, red stool ---------- */
+  /* ---------- room dressing: cork noticeboard, green bench, red stool ---------- */
   const stickies = []
   const dragListeners = []
   let hovered = null
@@ -433,14 +452,19 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
       n.material = [M(col, { roughness: 0.85 }), M(col, { roughness: 0.85 }), M(col, { roughness: 0.85 }), M(col, { roughness: 0.85 }), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, name: 'sticky_' + label }), M(col, { roughness: 0.85 })]
       n.rotation.z = r; n.userData = { url, r, h: 0, label, focus: 'board' }; stickies.push(n)
     })
-    const bench = new THREE.Group(); bench.name = 'pink_bench'; bench.position.set(-1.42, 0, -0.27); scene.add(bench)
-    mesh(box(0.6, 0.28, 0.32), M(0xf3569f, { roughness: 0.55, name: 'bench_pink' }), 'bench_body', bench, 0, 0.14, 0)
-    ;[-0.15, 0.15].forEach((x, i) => mesh(box(0.26, 0.18, 0.01), M(0xff8cc6, { roughness: 0.5, name: 'bench_drawer' }), 'bench_drawer_' + i, bench, x, 0.14, 0.165))
+    const bench = new THREE.Group(); bench.name = 'green_bench'; bench.position.set(-1.42, 0, -0.27); scene.add(bench)
+    mesh(box(0.6, 0.28, 0.32), M(0x5c8a3e, { roughness: 0.55, name: 'bench_green' }), 'bench_body', bench, 0, 0.14, 0)
+    ;[-0.15, 0.15].forEach((x, i) => mesh(box(0.26, 0.18, 0.01), M(0x7aa95a, { roughness: 0.5, name: 'bench_drawer' }), 'bench_drawer_' + i, bench, x, 0.14, 0.165))
     mesh(box(0.64, 0.025, 0.34), M(0xd9a35f, { roughness: 0.5, name: 'bench_top' }), 'bench_top', bench, 0, 0.2925, 0)
-    mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.06, 20), M(0x8ccf3a, { name: 'plant_pot' }), 'plant_pot', bench, 0.14, 0.335, 0)
-    ;[[0, 0.07], [0.03, 0.05], [-0.03, 0.05]].forEach(([dx, dy], i) => mesh(new THREE.SphereGeometry(0.03, 14, 10), M(0xff7ac0, { name: 'plant_bloom' }), 'bloom_' + i, bench, 0.14 + dx, 0.365 + dy, 0))
-    const stool = new THREE.Group(); stool.name = 'red_stool'; stool.position.set(0.32, 0, 0.78); scene.add(stool)
-    const red = M(0xc4222b, { roughness: 0.85, envMapIntensity: 0.3, name: 'stool_red' }), chr = M(0xd4d4d8, { metalness: 1, roughness: 0.2, name: 'stool_chrome' })
+    mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.06, 20), M(0xb5654a, { roughness: 0.85, name: 'plant_pot' }), 'plant_pot', bench, 0.14, 0.335, 0)
+    const leafMats = [M(0x4d8a3c, { roughness: 0.7, name: 'plant_leaf' }), M(0x6a9e47, { roughness: 0.7, name: 'plant_leaf_light' })]
+    for (let i = 0; i < 9; i++) {
+      const ang = (i / 9) * Math.PI * 2, tilt = 0.55 + (i % 3) * 0.2, r = 0.012 + (i % 2) * 0.006
+      const leaf = mesh(new THREE.SphereGeometry(0.018, 10, 8), leafMats[i % 2], 'leaf_' + i, bench, 0.14 + Math.cos(ang) * r, 0.4 + (i % 3) * 0.008, Math.sin(ang) * r)
+      leaf.scale.set(1, 2.4, 0.3); leaf.rotation.set(Math.sin(ang) * tilt, 0, -Math.cos(ang) * tilt)
+    }
+    const stool = new THREE.Group(); stool.name = 'terracotta_stool'; stool.position.set(0.32, 0, 0.78); scene.add(stool)
+    const red = M(0xb8715a, { roughness: 0.85, envMapIntensity: 0.3, name: 'stool_terracotta' }), chr = M(0xd4d4d8, { metalness: 1, roughness: 0.2, name: 'stool_chrome' })
     mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.05, 36), red, 'stool_seat', stool, 0, 0.5, 0)
     mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 12), chr, 'stool_stem', stool, 0, 0.25, 0)
     mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.02, 36), red, 'stool_base', stool, 0, 0.01, 0)
@@ -481,26 +505,53 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     ;[-1, 1].forEach(sx => [-1, 1].forEach(sz => mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.05, 12), ft, 'couch_foot', couch, sx * 0.48, 0.025, sz * 0.33)))
   }
 
-  /* ---------- paper lanterns (the two ceiling lights) ---------- */
+  /* ---------- pendant lamps (the two ceiling lights) ---------- */
   const lanterns = [], lamps = []
   // cords run all the way up to the top of the walls (3.6) so they never end in mid-air
-  // on tall phone screens; the shade still hangs at `hang - drop`
+  // on tall phone screens
   const CORD_TOP = 3.6
-  function lantern(x, z, hang, shadeDrop, color, name) {
-    const drop = shadeDrop + (CORD_TOP - hang)
+  const brass = M(0xb4915a, { metalness: 0.85, roughness: 0.32, name: 'lamp_brass' })
+  const WARM = 0xffd49a
+  function pendant(x, z, name, build) {
     const pivot = new THREE.Group(); pivot.name = name; pivot.position.set(x, CORD_TOP, z); scene.add(pivot)
-    const mat = M(color, { emissive: color, emissiveIntensity: 0.2, roughness: 0.9, name: name + '_paper' })
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20), mat); ball.scale.y = 0.92; ball.position.y = -drop; ball.name = name + '_shade'; ball.castShadow = true; pivot.add(ball)
-    const rib = M(new THREE.Color(color).multiplyScalar(0.45), { roughness: 0.8, name: name + '_rib' })
-    ;[-0.07, -0.035, 0, 0.035, 0.07].forEach((dy, i) => { const r = Math.sqrt(0.11 * 0.11 - dy * dy) + 0.0012; const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0016, 6, 48), rib); t.rotation.x = Math.PI / 2; t.position.y = -drop + dy * 0.92; t.name = name + '_ring_' + i; pivot.add(t) })
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, drop, 6), M(0x2a2024, { name: 'cord' })); cord.position.y = -drop / 2; pivot.add(cord)
-    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.018, 24), M(0xf3eeee, { roughness: 0.5, name: 'ceiling_canopy' })); canopy.position.set(x, CORD_TOP - 0.009, z); canopy.name = name + '_canopy'; scene.add(canopy)
-    const l = new THREE.PointLight(color, 0, 3.5, 2); l.position.y = -drop; l.visible = false; pivot.add(l); lamps.push({ mat, l })
-    // longer pendulum: scale the sway angle down so the shade moves as much as before
-    lanterns.push({ pivot, ph: Math.random() * 6, sway: shadeDrop / drop })
+    const glows = [], l = new THREE.PointLight(WARM, 0, 3.5, 2); l.visible = false; pivot.add(l)
+    const hangs = build(pivot, glows, l)
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.014, 28), brass); canopy.position.set(x, CORD_TOP - 0.007, z); canopy.name = name + '_canopy'; scene.add(canopy)
+    lamps.push({ mats: glows, l })
+    // longer pendulum: scale the sway angle down so the lamp moves about as much as before
+    lanterns.push({ pivot, ph: Math.random() * 6, sway: 0.55 / hangs })
   }
-  lantern(-0.45, -0.05, 2.15, 0.55, 0x8fd448, 'lantern_green')
-  lantern(0.85, -0.02, 2.08, 0.5, 0xf5a04a, 'lantern_orange')
+  const glow = (c, name, rough = 0.3) => M(c, { emissive: WARM, emissiveIntensity: 0.1, roughness: rough, name })
+  // left: a brass ring hung on three fine cords, with small opal bulbs resting along it
+  pendant(-0.45, -0.05, 'pendant_ring', (pivot, glows, l) => {
+    const y = 1.6, drop = CORD_TOP - y, R = 0.15
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0065, 10, 72), brass); ring.rotation.x = Math.PI / 2; ring.position.y = -drop; ring.castShadow = true; ring.name = 'ring_brass'; pivot.add(ring)
+    const bulbMat = glow(0xf6ecd8, 'ring_bulb', 0.25); bulbMat.emissiveIntensity = 0.25; glows.push(bulbMat)
+    const N = 7
+    for (let i = 0; i < N; i++) {
+      const ang = (i / N) * Math.PI * 2 + 0.3
+      const bx = Math.cos(ang) * R, bz = Math.sin(ang) * R
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 14), bulbMat); bulb.position.set(bx, -drop - 0.03, bz); bulb.name = 'ring_bulb_' + i; pivot.add(bulb)
+      const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.02, 10), brass); socket.position.set(bx, -drop - 0.006, bz); pivot.add(socket)
+    }
+    ;[0.1, 2.3, 4.5].forEach((ang, i) => strand(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(ang) * R, -drop, Math.sin(ang) * R), 0.0016, brass, 'ring_cord_' + i, pivot))
+    l.position.y = -drop - 0.12
+    return drop
+  })
+  // right: a khaki dome pendant with a brass rim and a warm bulb underneath
+  pendant(0.85, -0.02, 'pendant_dome', (pivot, glows, l) => {
+    const y = 1.62, drop = CORD_TOP - y
+    const prof = [[0.014, 0.1], [0.05, 0.096], [0.095, 0.072], [0.128, 0.03], [0.14, -0.012], [0.141, -0.022]].map(p => new THREE.Vector2(p[0], p[1]))
+    const shade = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), M(0xa39b72, { roughness: 0.55, side: THREE.DoubleSide, name: 'dome_khaki' }))
+    shade.position.y = -drop; shade.castShadow = true; shade.name = 'dome_shade'; pivot.add(shade)
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.1405, 0.0035, 8, 56), brass); rim.rotation.x = Math.PI / 2; rim.position.y = -drop - 0.022; pivot.add(rim)
+    const bulbMat = glow(0xfff1d6, 'dome_bulb', 0.2); bulbMat.emissiveIntensity = 0.35; glows.push(bulbMat)
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 14), bulbMat); bulb.position.y = -drop - 0.012; pivot.add(bulb)
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.03, 14), brass); cap.position.y = -drop + 0.112; pivot.add(cap)
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, drop - 0.1, 6), brass); cord.position.y = -(drop - 0.1) / 2; pivot.add(cord)
+    l.position.y = -drop - 0.06
+    return drop
+  })
 
   /* ---------- window onto the magic garden (day + night painters) ---------- */
   const mixHex = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()
@@ -676,7 +727,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   const clock = new THREE.Clock(); let lastScr = -1; let rafId = 0
   const L = (a, b) => a + (b - a) * nightK
-  const wallDay = new THREE.Color(0xffffff), wallNite = new THREE.Color(0x8f7cb8)
+  const wallDay = new THREE.Color(0xffffff), wallNite = new THREE.Color(0x7aa3b8)
   function tick() {
     if (disposed) return
     rafId = requestAnimationFrame(tick)
@@ -703,7 +754,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     wallMat.color.copy(wallDay).lerp(wallNite, nightK)
     windowLight.intensity = L(0.9, 0.04)
     lamps.forEach(o => {
-      o.mat.emissiveIntensity = L(0.2, 0.9)
+      o.mats.forEach(m => { m.emissiveIntensity = L(m.name === 'dome_bulb' ? 0.35 : m.name === 'ring_bulb' ? 0.25 : 0.1, 0.95) })
       o.l.intensity = nightK * 1.3
       o.l.visible = nightK > 0.02
     })
