@@ -1,95 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoom } from '../room/scene.js'
-import { about, githubProjects, profile, projects, skills } from '../content.js'
+import { about, githubProjects, profile, projects, skills, tracks } from '../content.js'
 import Desktop from './Desktop.jsx'
+import MusicPlayer from './MusicPlayer.jsx'
 
 const hrefOf = (label) => profile.links.find((link) => link.label === label)?.href || ''
 const selectedProjects = githubProjects.filter((project) => project.cardOnHover)
-let youtubeApiPromise
-
-function loadYouTubeApi() {
-  if (window.YT?.Player) return Promise.resolve(window.YT)
-  if (!youtubeApiPromise) {
-    youtubeApiPromise = new Promise((resolve, reject) => {
-      const previousCallback = window.onYouTubeIframeAPIReady
-      window.onYouTubeIframeAPIReady = () => {
-        previousCallback?.()
-        resolve(window.YT)
-      }
-      let script = document.getElementById('youtube-iframe-api')
-      if (!script) {
-        script = document.createElement('script')
-        script.id = 'youtube-iframe-api'
-        script.src = 'https://www.youtube.com/iframe_api'
-        script.onerror = reject
-        document.head.appendChild(script)
-      }
-    })
-  }
-  return youtubeApiPromise
-}
-
 export default function Room() {
   const stageRef = useRef(null)
   const roomRef = useRef(null)
-  const playerHostRef = useRef(null)
-  const youtubePlayerRef = useRef(null)
-  const youtubeReadyRef = useRef(false)
-  const pendingPlayRef = useRef(false)
-  const youtubeTrackIndexRef = useRef(0)
+  const audioRef = useRef(null)
   const [desktopOpen, setDesktopOpen] = useState(false)
   const [projectsOpen, setProjectsOpen] = useState(false)
   const [projectDetails, setProjectDetails] = useState({})
   const [musicOpen, setMusicOpen] = useState(false)
-  const [musicState, setMusicState] = useState('stopped')
   const [touched, setTouched] = useState(false)
   const [zoomed, setZoomed] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    loadYouTubeApi().then((YT) => {
-      if (!active || !playerHostRef.current) return
-      youtubePlayerRef.current = new YT.Player(playerHostRef.current, {
-        width: '320',
-        height: '180',
-        videoId: profile.youtubeTrackIds[0],
-        playerVars: { autoplay: 0, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
-        events: {
-          onReady: (event) => {
-            if (!active) return
-            youtubeReadyRef.current = true
-            if (pendingPlayRef.current) {
-              pendingPlayRef.current = false
-              event.target.playVideo()
-            }
-          },
-          onStateChange: (event) => {
-            if (event.data === YT.PlayerState.PLAYING) setMusicState('playing')
-            else if (event.data === YT.PlayerState.PAUSED) setMusicState('paused')
-            else if (event.data === YT.PlayerState.ENDED) {
-              if (youtubeTrackIndexRef.current < profile.youtubeTrackIds.length - 1) {
-                youtubeTrackIndexRef.current += 1
-                youtubePlayerRef.current?.loadVideoById(profile.youtubeTrackIds[youtubeTrackIndexRef.current])
-              } else {
-                setMusicState('stopped')
-              }
-            } else if (event.data === YT.PlayerState.CUED) setMusicState('stopped')
-          },
-          onAutoplayBlocked: () => setMusicState('paused'),
-          onError: () => {
-            pendingPlayRef.current = false
-            setMusicState('stopped')
-          },
-        },
-      })
-    }).catch(() => undefined)
-    return () => {
-      active = false
-      youtubePlayerRef.current?.destroy()
-      youtubePlayerRef.current = null
-      youtubeReadyRef.current = false
-    }
-  }, [])
 
   useEffect(() => {
     if (!projectsOpen) return
@@ -156,20 +82,16 @@ export default function Room() {
         email: profile.email ? `mailto:${profile.email}` : '',
         hobby: profile.hobby?.href || '',
         medium: profile.mediumHref,
-        youtubeTrack: profile.youtubeTrackHref,
+        track: tracks.length > 0,
       },
       onOpenProjects: () => {
         setProjectsOpen(true)
         setTouched(true)
       },
       onTrackPlay: () => {
-        youtubeTrackIndexRef.current = 0
-        pendingPlayRef.current = true
-        if (youtubeReadyRef.current && youtubePlayerRef.current) {
-          pendingPlayRef.current = false
-          youtubePlayerRef.current.loadVideoById(profile.youtubeTrackIds[0])
-        }
         setMusicOpen(true)
+        // play() has to run inside the click that triggered it, or browsers block it
+        audioRef.current?.play().catch(() => undefined)
       },
       onOpenDesktop: () => {
         setDesktopOpen(true)
@@ -193,7 +115,7 @@ export default function Room() {
         ref={stageRef}
         className="room__stage"
         role="img"
-        aria-label="A 3D room with a desk, a project box that opens selected projects, a guitar that opens a YouTube player, sticky notes on a cork board and a window onto a garden."
+        aria-label="A 3D room with a desk, a project box that opens selected projects, a guitar that opens a music player, sticky notes on a cork board and a window onto a garden."
       />
       {!touched && (
         <p className="room__hint">
@@ -244,48 +166,13 @@ export default function Room() {
           </section>
         </div>
       )}
-      <aside
-        className={musicOpen ? 'room__music-player' : 'room__music-preload'}
-        aria-label={musicOpen ? 'YouTube mini player' : undefined}
-      >
-        {musicOpen && (
-          <div className="room__music-header">
-            <strong>YouTube song</strong>
-            <button
-              type="button"
-              aria-label="Close mini player"
-              onClick={() => { pendingPlayRef.current = false; youtubePlayerRef.current?.stopVideo(); setMusicOpen(false); setMusicState('stopped') }}
-            >×</button>
-          </div>
-        )}
-        <div className="room__music-embed-slot">
-          <div className="room__music-embed" ref={playerHostRef} />
-        </div>
-        {musicOpen && (
-          <div className="room__music-actions">
-            {musicState === 'playing' ? (
-              <button type="button" onClick={() => { pendingPlayRef.current = false; youtubePlayerRef.current?.pauseVideo() }}>Pause</button>
-            ) : (
-              <button type="button" onClick={() => {
-                pendingPlayRef.current = true
-                if (youtubeReadyRef.current && youtubePlayerRef.current) {
-                  pendingPlayRef.current = false
-                  youtubePlayerRef.current.playVideo()
-                }
-              }}>Play</button>
-            )}
-            <button type="button" onClick={() => { pendingPlayRef.current = false; youtubePlayerRef.current?.stopVideo() }}>Stop</button>
-            <a href={profile.youtubeTrackHref}>Open on YouTube ↗</a>
-          </div>
-        )}
-      </aside>
+      <MusicPlayer audioRef={audioRef} open={musicOpen} onClose={() => setMusicOpen(false)} />
       <nav className="sr-only" aria-label="Portfolio links">
         <ul>
           {hrefOf('GitHub') && <li><a href={hrefOf('GitHub')} target="_blank" rel="noreferrer">GitHub</a></li>}
           {githubProjects.map((project) => (
             <li key={project.id}><a href={project.bookHref} target="_blank" rel="noreferrer">{project.name}</a></li>
           ))}
-          {profile.youtubeTrackHref && <li><a href={profile.youtubeTrackHref}>Song on YouTube</a></li>}
           {profile.mediumHref && <li><a href={profile.mediumHref} target="_blank" rel="noreferrer">Medium</a></li>}
           {hrefOf('LinkedIn') && <li><a href={hrefOf('LinkedIn')} target="_blank" rel="noreferrer">LinkedIn</a></li>}
           {profile.resumeHref && <li><a href={profile.resumeHref}>Resume (PDF)</a></li>}

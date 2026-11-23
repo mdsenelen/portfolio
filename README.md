@@ -1,13 +1,13 @@
 # Merve Deniz Senelen — Portfolio
 
-An interactive portfolio presented as a full-screen 3D room. Visitors can open a desktop-style project browser, explore selected GitHub projects, visit profile links, and play two queued YouTube videos from the guitar.
+An interactive portfolio presented as a full-screen 3D room. Visitors can open a desktop-style project browser, explore selected GitHub projects, visit profile links, and play my own songs from the guitar.
 
 ## Features
 
 - **Interactive 3D room:** Built with Three.js. The laptop opens the desktop view, the project box opens selected projects, the notebooks link to Medium, and the light switch toggles day/night lighting.
 - **Selected projects:** The project box opens a centered, scrollable dialog with Melodia and OpsLens. Repository descriptions and language breakdowns are fetched from GitHub’s public API; local content provides fallbacks and additional technology details.
 - **Desktop view:** Desktop icons open movable windows for the project timeline, profile/skills, GitHub, LinkedIn, email, and resume.
-- **YouTube mini-player:** Clicking the guitar opens an embedded player. It plays `W_NcoP44AFI` first and advances to `8g-aABfzo3g` when the first video ends. The player also links to the first video on YouTube.
+- **Music mini-player:** Clicking the guitar opens an iPod-style player for the tracks listed in `src/content.js` (audio files in `public/audio`). Each track is labelled as an original or a cover. The mp3 is only downloaded after the guitar is clicked.
 - **Room links:** The sticky notes link to LinkedIn, GitHub, and the resume. The framed portrait links to Instagram.
 - **Keyboard and touch support:** The project box is an explicit click target; the project dialog closes with its close button, Escape, or a click outside it. Equivalent links and controls are available to assistive technology.
 
@@ -45,7 +45,8 @@ src/
   App.jsx                 Lazy-loads the room experience
   content.js              Profile, experience, skills, and project content
   components/
-    Room.jsx              React UI, project dialog, and YouTube player
+    Room.jsx              React UI and project dialog
+    MusicPlayer.jsx       iPod-style audio mini-player
     Desktop.jsx           Desktop overlay and its draggable windows
   room/
     scene.js              Three.js room geometry and interactions
@@ -64,7 +65,7 @@ Room interactions and object placement live in `src/room/scene.js`; React overla
 ## External Services
 
 - GitHub project metadata uses the unauthenticated public GitHub REST API. GitHub may rate-limit requests; the portfolio includes local fallback details.
-- YouTube playback uses the YouTube IFrame Player API and requires a network connection. Browser autoplay restrictions may require the visitor to press Play in the mini-player.
+- Audio is only fetched when the guitar is clicked (`preload="none"`). Keep each track to roughly 1–3 minutes (about 1–3 MB as 128 kbps mp3).
 - Google Fonts supplies Caveat and Cormorant Garamond; the site falls back to local serif/handwriting alternatives if the font service is unavailable.
 
 ## Production Build

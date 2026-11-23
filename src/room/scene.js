@@ -357,7 +357,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     return g
   }
   const guitar = makeGuitar(); guitar.position.set(0.78, 0, -0.3); guitar.rotation.set(-0.1, 0, -0.1)
-  if (links.youtubeTrack) guitar.userData.action = 'youtube'
+  if (links.track) guitar.userData.action = 'music'
   scene.add(guitar)
 
   /* ---------- open notebook with handwriting ---------- */
@@ -798,7 +798,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     else if (action === 'projects' && onOpenProjects) onOpenProjects()
     else if (action === 'night') toggleNight()
     else if (action === 'email') window.location.href = links.email
-    else if (action === 'youtube' && onTrackPlay) onTrackPlay()
+    else if (action === 'music' && onTrackPlay) onTrackPlay()
     else if (action === 'medium' && links.medium) window.open(links.medium, '_blank', 'noopener')
     else if (action === 'hobby' && links.hobby) window.open(links.hobby, '_blank', 'noopener')
   }

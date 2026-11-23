@@ -9,8 +9,6 @@ export const profile = {
   location: 'Berlin, Germany',
   email: 'mervedenizsenlen@gmail.com',
   mediumHref: 'https://medium.com/@mdsenelen',
-  youtubeTrackIds: ['8g-aABfzo3g'],
-  youtubeTrackHref: 'https://www.youtube.com/watch?v=8g-aABfzo3g',
   links: [
     { label: 'GitHub', href: 'https://github.com/mdsenelen' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mdenizsenelen' },
@@ -18,6 +16,11 @@ export const profile = {
   resumeHref: '/resume.pdf',
   portfolioHref: 'https://merve-deniz-senelen-portfolio.vercel.app',
 };
+
+// Songs for the guitar's mini player. Files live in public/audio.
+export const tracks = [
+  { title: 'Sivrisinek', kind: 'My original song', src: '/audio/sivrisinek.mp3' },
+];
 
 export const githubProjects = [
   {

@@ -283,87 +283,102 @@ body {
   z-index: 12;
   top: 16px;
   right: 16px;
-  width: min(320px, calc(100vw - 32px));
-  overflow: hidden;
-  border: 1px solid rgba(42, 30, 51, 0.24);
-  border-radius: 5px;
-  background: #f7f2ea;
-  box-shadow: 0 8px 24px rgba(42, 30, 51, 0.28);
-  color: #2a1e33;
-  font: 13px/1.3 ui-sans-serif, system-ui, sans-serif;
+  width: min(250px, calc(100vw - 32px));
+  padding: 12px 12px 14px;
+  border: 1px solid #8d939b;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f4f5f7 0%, #d6d9de 48%, #c3c7cd 52%, #dfe2e6 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 10px 26px rgba(20, 20, 30, 0.38);
+  color: #2b2f36;
+  font: 12px/1.3 'Lucida Grande', 'Segoe UI', Tahoma, sans-serif;
 }
 
-.room__music-preload {
-  position: fixed;
-  top: 0;
-  left: -10000px;
-  width: 320px;
-  height: 180px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
+.room__music-screen {
+  position: relative;
+  padding: 8px 10px 10px;
+  border: 1px solid #1d3a52;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #cfe9f7 0%, #a9d3ec 55%, #9ccae6 100%);
+  box-shadow: inset 0 2px 5px rgba(20, 50, 80, 0.45);
+  color: #12324a;
 }
 
-.room__music-header,
-.room__music-actions {
+.room__music-screen-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 38px;
-  padding: 0 10px 0 12px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
 }
 
-.room__music-header button,
-.room__music-actions button {
-  min-width: 50px;
-  min-height: 28px;
-  padding: 3px 8px;
-  border: 1px solid rgba(42, 30, 51, 0.2);
-  border-radius: 3px;
-  background: #fffdfa;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
-
-.room__music-header button {
-  min-width: 28px;
+.room__music-close {
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: 22px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
 }
 
-.room__music-player iframe,
-.room__music-embed,
-.room__music-embed-slot {
+.room__music-title {
+  margin: 6px 0 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room__music-kind {
+  margin: 1px 0 8px;
+  font-size: 11px;
+}
+
+.room__music-progress {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  border: 0;
+  height: 10px;
+  margin: 0;
+  accent-color: #1d6fa5;
+  cursor: pointer;
 }
 
-.room__music-embed iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
+.room__music-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
-.room__music-preload .room__music-embed-slot {
-  width: 320px;
-  height: 180px;
+.room__music-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.room__music-actions {
-  min-height: 42px;
-  padding: 4px 10px;
+.room__music-controls button {
+  width: 52px;
+  height: 34px;
+  border: 1px solid #7b818a;
+  border-radius: 17px;
+  background: linear-gradient(180deg, #fdfdfe 0%, #e3e6ea 50%, #c9cdd3 52%, #e8ebee 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, 0.25);
+  color: #2b2f36;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
 }
 
-.room__music-actions a {
-  color: #7a3d0c;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
+.room__music-controls button:active {
+  background: linear-gradient(180deg, #c9cdd3 0%, #dfe2e6 100%);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* ---------- desktop overlay ---------- */
