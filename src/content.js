@@ -35,7 +35,7 @@ export const githubProjects = [
   },
   {
     id: 'melody-generator-ai',
-    name: 'MelodyCVAE',
+    name: 'Melodia',
     href: 'https://github.com/mdsenelen/melody-generator-ai',
     bookHref: 'https://melody-generator-ai.vercel.app',
     live: 'https://melody-generator-ai.vercel.app',
@@ -61,7 +61,7 @@ export const about = [
   "I'm a software engineer in Berlin with 3+ years of experience building web products in React and TypeScript. Most of my work has been on the frontend, but I'm comfortable going down the stack into Node.js, Python and PostgreSQL when a feature needs it.",
   'The part I enjoy most is when something technically works but still feels slow or awkward to use. At Continuous Software, that meant figuring out why our largest table (12,000 rows) took 4.5 seconds to load and getting it down to 1.1. It also meant fixing 60+ UI bugs and making the app fully usable with a keyboard.',
   'At BONFRY there was no frontend when I joined, so I built one from scratch as a working student during my MSc. I wrote tests from day one and shipped 7 features in 4 months. I also built the AWS Lambda workflows behind those features and set up Slack alerts, so failures showed up in under a minute instead of hours.',
-  "I recently finished my MSc in Data Science with Distinction. For my thesis, MelodyCVAE, I built a system that generates melodies with a Conditional VAE and PPO reinforcement learning in PyTorch, and shipped it as a FastAPI and Next.js web app. I've always made music and built ML projects in my free time, so this was a good excuse to do both. My BSc thesis used an LSTM to predict ALS from EMG signals.",
+  "I recently finished my MSc in Data Science with Distinction. For my thesis, Melodia, I built a system that generates melodies with a Conditional VAE and PPO reinforcement learning in PyTorch, and shipped it as a FastAPI and Next.js web app. I've always made music and built ML projects in my free time, so this was a good excuse to do both. My BSc thesis used an LSTM to predict ALS from EMG signals.",
   'I also built OpsLens, a real-time monitoring dashboard with Next.js, Fastify and PostgreSQL that streams live metrics over Server-Sent Events.',
   "I'm looking for frontend, full-stack or AI-focused engineering roles in Berlin or remote across Europe. I speak English (C2), German (B1) and Turkish (native).",
 ];
@@ -82,7 +82,7 @@ export const experience = [
     title: 'MSc in Data Science',
     org: 'Berlin',
     period: 'Sept 2024 – Oct 2026',
-    points: ['Completed an MSc in Data Science. Built machine-learning projects before and during the degree; thesis project: MelodyCVAE, an AI melody generator using a conditional VAE fine-tuned with PPO on MAESTRO v3.'],
+    points: ['Completed an MSc in Data Science. Built machine-learning projects before and during the degree; thesis project: Melodia, an AI melody generator using a conditional VAE fine-tuned with PPO on MAESTRO v3.'],
     tech: ['Python', 'PyTorch', 'scikit-learn', 'pandas'],
   },
   {
@@ -149,9 +149,9 @@ export const projects = [
   },
   {
     id: 'melodia',
-    title: 'MelodyCVAE',
+    title: 'Melodia',
     after: 'msc',
-    year: '2025',
+    year: '2026–ongoing',
     summary:
       'AI melody generator and MSc thesis: turns an audio clip into new melodies, with live in-browser pitch visualization and a FastAPI backend. Generation uses a conditional VAE fine-tuned with PPO on about 200 hours of piano.',
     tech: ['Next.js', 'TypeScript', 'FastAPI', 'PyTorch'],

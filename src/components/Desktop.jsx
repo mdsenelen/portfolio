@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
+import Dock from './reactbits/Dock.jsx'
+import DesktopSky from './DesktopSky.jsx'
+import DesktopFiles from './DesktopFiles.jsx'
+import LookPicker from './LookPicker.jsx'
+import Iridescence from './reactbits/Iridescence.jsx'
+import { lookById } from '../looks.js'
 
 const hrefOf = (profile, label) => profile.links.find((l) => l.label === label)?.href || ''
 
 const ICONS = [
-  { id: 'projects', label: 'Projects', glyph: '📁', tint: '#ffb6d6' },
-  { id: 'readme', label: 'README.txt', glyph: '📝', tint: '#fff0a6' },
-  { id: 'github', label: 'GitHub', glyph: '🐙', tint: '#e8e0f4' },
-  { id: 'linkedin', label: 'LinkedIn', glyph: '💼', tint: '#c3dd9c' },
-  { id: 'mail', label: 'Mail', glyph: '✉️', tint: '#c9b3ea' },
+  { id: 'projects', label: 'Projects', glyph: '📁' },
+  { id: 'readme', label: 'README.txt', glyph: '📝' },
+  { id: 'github', label: 'GitHub', glyph: '🐙' },
+  { id: 'linkedin', label: 'LinkedIn', glyph: '💼' },
+  { id: 'mail', label: 'Mail', glyph: '✉️' },
 ]
+
+// phones show windows as full-width sheets, so dragging is switched off there
+const SHEET_QUERY = '(max-width: 640px)'
 
 const TITLES = {
   projects: 'Projects',
@@ -96,10 +105,18 @@ function WindowBody({ id, profile, about, skills, projects }) {
   return null
 }
 
-export default function Desktop({ profile, about, skills, projects, onClose }) {
+// the wallpaper's moving iridescent folds, one tuning per desktop look: soft and slow so icons stay readable
+const IRIDESCENCE = {
+  sky: { color: '#b9d0f2', brightness: 1.25, saturation: 0.65, contrast: 0.7 },
+  night: { color: '#7c6bc9', brightness: 0.62, saturation: 0.8, contrast: 0.85 },
+}
+
+export default function Desktop({ profile, about, skills, projects, lookId, onLook, onClose }) {
   const [wins, setWins] = useState([])
   const topRef = useRef(20)
   const dragRef = useRef(null)
+  const deskRef = useRef(null)
+  const look = lookById(lookId)
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -134,7 +151,7 @@ export default function Desktop({ profile, about, skills, projects, onClose }) {
   }
   const onTitlePointerMove = (e) => {
     const d = dragRef.current
-    if (!d) return
+    if (!d || window.matchMedia(SHEET_QUERY).matches) return
     const x = Math.min(Math.max(e.clientX - d.dx, -40), window.innerWidth - 120)
     const y = Math.min(Math.max(e.clientY - d.dy, 34), window.innerHeight - 60)
     setWins((ws) => ws.map((w) => (w.id === d.id ? { ...w, x, y } : w)))
@@ -142,8 +159,13 @@ export default function Desktop({ profile, about, skills, projects, onClose }) {
   const onTitlePointerUp = () => { dragRef.current = null }
 
   return (
-    <div className="desktop" role="dialog" aria-modal="true" aria-label="Desktop with projects and links">
-      <div className="desktop__wallpaper" aria-hidden="true" />
+    <div ref={deskRef} className="desktop" data-look={look.id} role="dialog" aria-modal="true" aria-label="Desktop with projects and links">
+      <div className="desktop__wallpaper" aria-hidden="true">
+        <Iridescence {...(IRIDESCENCE[look.id] || IRIDESCENCE.sky)} speed={0.35} scale={1.3} detail={7} amplitude={0.06} stir={0.35} sheen={0.25} />
+      </div>
+      <DesktopSky hostRef={deskRef} palette={look.palette} />
+      <DesktopFiles projects={projects} onOpen={() => open('projects')} />
+      <LookPicker value={look.id} onChange={onLook} className="look-picker--desktop" />
       <header className="desktop__bar">
         <button type="button" className="desktop__brand" onClick={onClose} aria-label={`${profile.name}, back to room`}>⌂ {profile.name}</button>
         <span className="desktop__menu" aria-hidden="true">File&nbsp;&nbsp;Edit&nbsp;&nbsp;View&nbsp;&nbsp;Go</span>
@@ -152,16 +174,19 @@ export default function Desktop({ profile, about, skills, projects, onClose }) {
           <button type="button" className="desktop__back" onClick={onClose}>← back to room</button>
         </span>
       </header>
-      <ul className="desktop__icons">
-        {ICONS.map((ic) => (
-          <li key={ic.id}>
-            <button type="button" className="desktop__icon" onClick={() => open(ic.id)}>
-              <span className="desktop__glyph" style={{ background: ic.tint }} aria-hidden="true">{ic.glyph}</span>
-              <span className="desktop__label">{ic.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Dock
+        className="desktop__dock"
+        theme={look.dock}
+        baseItemSize={54}
+        magnification={78}
+        panelHeight={70}
+        items={ICONS.map((ic) => ({
+          label: ic.label,
+          icon: <span className="desktop__glyph" aria-hidden="true">{ic.glyph}</span>,
+          active: wins.some((w) => w.id === ic.id),
+          onClick: () => open(ic.id),
+        }))}
+      />
       {wins.map((w) => (
         <div
           key={w.id}

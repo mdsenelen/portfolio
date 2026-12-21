@@ -1,12 +1,13 @@
 import * as THREE from 'three'
+import { lookById } from '../looks.js'
 
 // Ported from the Claude Design export "Workstation Background.html".
 // Design-tool chrome (tweaks panel, edit-mode postMessage, CDN importmap) is gone;
 // links, profile copy, night mode and the desktop-view callback are injected instead.
 
-const TW = { sky: '#4aa8f0', wall: 'turquoise', drift: true, parallax: 1 }
+const TW = { sky: '#4aa8f0', drift: true, parallax: 1 }
 
-export function createRoom({ container, links = {}, profile = {}, onOpenDesktop, onOpenProjects, onTrackPlay, onFocusChange }) {
+export function createRoom({ container, links = {}, profile = {}, look, onOpenDesktop, onTrackPlay, onFocusChange, onLights }) {
   const canvas = document.createElement('canvas')
   canvas.className = 'room__canvas'
   container.appendChild(canvas)
@@ -14,14 +15,27 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = THREE.PCFShadowMap // PCFSoft is gone in r186; sun.shadow.radius softens instead
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.08
   const aniso = renderer.capabilities.getMaxAnisotropy()
 
   const scene = new THREE.Scene()
-  const bgDay = new THREE.Color(0xc9b3ea)
-  const bgNight = new THREE.Color(0x2a1f44)
+  // colour look (sky / night / paper): the current colours ease toward the target ones
+  const tint = (id) => {
+    const r = lookById(id).room
+    const wall = new THREE.Color(r.wall)
+    const objects = Object.fromEntries(Object.entries(r.objects).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, new THREE.Color(v)]))
+    return { bgDay: new THREE.Color(r.bgDay), bgNight: new THREE.Color(r.bgNight), wall, wallNight: wall.clone().multiply(new THREE.Color(r.wallNight)), objects }
+  }
+  let lookTarget = tint(look)
+  // furniture that follows the look: each registered material eases toward its look colour
+  const themed = [], redrawOnLook = []
+  let screenGlow = null // the laptop screen's spill on the desk takes the screen's colour
+  const tone = (mat, key) => { mat.color.copy(lookTarget.objects[key]); themed.push({ mat, key }); return mat }
+  let pal = lookById(look).room.objects
+  const bgDay = lookTarget.bgDay.clone(), bgNight = lookTarget.bgNight.clone()
+  const wallDay = lookTarget.wall.clone(), wallNite = lookTarget.wallNight.clone()
   scene.background = bgDay.clone()
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40)
 
@@ -56,19 +70,26 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     tex.needsUpdate = true
   }
 
-  /* ---------- environment (soft studio reflections) ---------- */
-  {
+  /* ---------- environment (soft studio reflections), tinted by the look ----------
+     Chrome, glass and the laptop reflect this, so it is rebuilt when the look changes. */
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  function buildEnv(id) {
+    const r = lookById(id).room
+    const wall = new THREE.Color(r.wall)
     const env = new THREE.Scene()
-    env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: 0xcdb4ee, side: THREE.BackSide })))
+    // surroundings: the room's own paint, lifted toward white so reflections stay soft
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: wall.clone().lerp(new THREE.Color(0xffffff), 0.35), side: THREE.BackSide })))
     const panel = (c, s, p) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(...s), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); env.add(m) }
-    panel(new THREE.Color(7, 6.6, 6), [10, 6], [4, 9, 6])
-    panel(new THREE.Color(3.2, 0.9, 2.2), [6, 6], [-9, 3, 4])
-    panel(new THREE.Color(1.6, 2.4, 1.2), [6, 4], [9, 2, -2])
-    const pm = new THREE.PMREMGenerator(renderer)
-    scene.environment = pm.fromScene(env, 0.04).texture
-    scene.environmentIntensity = 0.4
-    pm.dispose()
+    panel(new THREE.Color(7, 6.8, 6.4), [10, 6], [4, 9, 6]) // neutral key from the window side
+    panel(wall.clone().multiplyScalar(2.4), [6, 6], [-9, 3, 4]) // fills in the look's own colour
+    panel(new THREE.Color(r.lanterns[0]).multiplyScalar(1.6), [6, 4], [9, 2, -2])
+    const old = scene.environment
+    scene.environment = pmrem.fromScene(env, 0.04).texture
+    old?.dispose()
+    env.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
   }
+  buildEnv(look)
+  scene.environmentIntensity = 0.4
 
   /* ---------- lights ---------- */
   const hemi = new THREE.HemisphereLight(0xe6f2ff, 0xd9c2a0, 0.5)
@@ -77,7 +98,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   key.position.set(1.8, 3.2, 2.6); key.target.position.set(0, 0.8, 0)
   scene.add(key, key.target)
   const sun = new THREE.DirectionalLight(0xffe2a8, 3.0)
-  sun.position.set(1.0, 3.04, -3.12); sun.target.position.set(0.4, 1.0, 0)
+  sun.position.set(1.17, 3.04, -3.12); sun.target.position.set(0.57, 1.0, 0)
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096)
   Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 12 })
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.015; sun.shadow.radius = 3
@@ -86,9 +107,9 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
 
   /* ---------- room ---------- */
   const room = new THREE.Group(); room.name = 'room'; scene.add(room)
-  const WALLS = { violet: ['#ad8ed6', '#bfa3e4'], lavender: ['#b9a2e0', '#c8b5ec'], pink: ['#f2a6cf', '#f8bddb'], mint: ['#a8dcc8', '#bde8d8'], butter: ['#f2dc8e', '#f7e8a8'], turquoise: ['#9cc5b8', '#aed2c6'] }
   function drawWall(g, w, h, [c1]) { g.fillStyle = c1; g.fillRect(0, 0, w, h) }
-  const wallTex = canvasTex(512, 512, (g, w, h) => drawWall(g, w, h, WALLS[TW.wall] || WALLS.lavender))
+  // the paint colour comes from the look (wallMat.color); the texture stays white
+  const wallTex = canvasTex(512, 512, (g, w, h) => drawWall(g, w, h, ['#ffffff']))
   wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(10, 4)
   const wallMat = M(0xffffff, { map: wallTex, roughness: 0.95, name: 'wall_paint' })
   const wall = mesh(new THREE.PlaneGeometry(10, 3.6), wallMat, 'wall', room, 0, 1.8, -0.45)
@@ -164,20 +185,21 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
   function drawScreen(t) {
     const g = screenCv.getContext('2d'), w = 1024, h = 640
-    const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#ff8fc7'); bg.addColorStop(0.55, '#b58be8'); bg.addColorStop(1, '#6f8cf0')
+    const sc = pal.screen
+    const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, sc.wall[0]); bg.addColorStop(0.55, sc.wall[1]); bg.addColorStop(1, sc.wall[2])
     g.fillStyle = bg; g.fillRect(0, 0, w, h)
     g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, w, 30)
     g.fillStyle = '#1b1320'; rr(g, w / 2 - 70, -10, 140, 30, 12); g.fill()
     g.fillStyle = '#3a2a45'; g.font = '600 17px ui-sans-serif,system-ui,sans-serif'; g.fillText('Code    File    Edit    View', 24, 21)
-    rr(g, 130, 100, 764, 400, 16); g.fillStyle = '#241b2e'; g.fill()
-    g.fillStyle = '#2f2440'; rr(g, 130, 100, 764, 46, 16); g.fill(); g.fillRect(130, 130, 764, 16);
+    rr(g, 130, 100, 764, 400, 16); g.fillStyle = sc.term; g.fill()
+    g.fillStyle = sc.bar; rr(g, 130, 100, 764, 46, 16); g.fill(); g.fillRect(130, 130, 764, 16);
     ['#ff6b9a', '#ffd166', '#7be08a'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(160 + i * 28, 123, 8, 0, 7); g.fill() })
-    g.fillStyle = '#bba9d6'; g.font = '18px ui-monospace,Menlo,Consolas,monospace'; g.fillText('portfolio.js', 440, 129)
+    g.fillStyle = sc.comment; g.font = '18px ui-monospace,Menlo,Consolas,monospace'; g.fillText('portfolio.js', 440, 129)
     const n = Math.floor(t * 16) % (codeAll.length + 36), shown = codeAll.slice(0, Math.min(n, codeAll.length)).split('\n')
     g.font = '26px ui-monospace,Menlo,Consolas,monospace'
     shown.forEach((l, i) => {
-      g.fillStyle = '#5a4a70'; g.fillText(String(i + 1), 160, 200 + i * 38)
-      g.fillStyle = l.startsWith('//') ? '#8f7bb0' : /"/.test(l) ? '#ffb3d9' : '#e9ddff'
+      g.fillStyle = sc.lineNo; g.fillText(String(i + 1), 160, 200 + i * 38)
+      g.fillStyle = l.startsWith('//') ? sc.comment : /"/.test(l) ? sc.string : sc.text
       g.fillText(l, 210, 200 + i * 38)
     })
     if (Math.floor(t * 2) % 2 === 0) { const li = shown.length - 1; g.fillStyle = '#ffd166'; g.fillRect(210 + g.measureText(shown[li]).width + 3, 176 + li * 38, 13, 30) }
@@ -203,11 +225,11 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     const bezel = mesh(new THREE.PlaneGeometry(0.3, 0.2), new THREE.MeshBasicMaterial({ color: 0x050507 }), 'bezel', hinge, 0, -0.0003, 0.1062); bezel.rotation.x = Math.PI / 2; bezel.castShadow = false
     const scr = mesh(new THREE.PlaneGeometry(0.286, 0.1788), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false, name: 'display' }), 'display', hinge, 0, -0.0006, 0.1062); scr.rotation.x = Math.PI / 2; scr.castShadow = false
     hinge.rotation.x = -110 * Math.PI / 180
-    const glow = new THREE.PointLight(0xff9bd6, 0.5, 1.4, 2); glow.position.set(0, 0.16, 0.18); g.add(glow)
+    const glow = new THREE.PointLight(pal.screen.wall[1], 0.5, 1.4, 2); screenGlow = glow; glow.position.set(0, 0.16, 0.18); g.add(glow)
     return g
   }
-  const LAPTOP_SCALE = 1.4
-  const laptop = makeLaptop(); laptop.position.set(-0.28, TOP, 0.0); laptop.rotation.y = 0.1; laptop.scale.setScalar(LAPTOP_SCALE); laptop.userData.action = 'desktop'; scene.add(laptop)
+  const LAPTOP_SCALE = 1.75
+  const laptop = makeLaptop(); laptop.position.set(-0.6, TOP, 0.02); laptop.rotation.y = 0.24; laptop.scale.setScalar(LAPTOP_SCALE); laptop.userData.action = 'desktop'; scene.add(laptop)
 
   /* ---------- books & notebooks ---------- */
   const pageMat = M(0xf1e8d2, { roughness: 0.9, name: 'pages' })
@@ -247,41 +269,13 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     specs.forEach((sp, i) => { const b = book(sp.w, sp.h, sp.d, sp.c, name + '_' + (i + 1), sp); const target = targets[i]; b.position.set(sp.dx || 0, y, sp.dz || 0); b.rotation.y = Math.PI / 2 + (sp.r || 0); if (target) { b.userData.url = target.url; if (target.showCard) b.userData.projectCardId = target.id }; s.add(b); y += sp.h })
     return { g: s, top: y }
   }
-  const projectsBox = new THREE.Group(); projectsBox.name = 'projects_box'; projectsBox.position.set(0.27, TOP, -0.12); projectsBox.rotation.y = -0.08; projectsBox.scale.setScalar(1.2); projectsBox.userData.action = 'projects'; scene.add(projectsBox)
-  const boxBody = M(0x5b2a86, { roughness: 0.48, name: 'projects_box_body' })
-  const boxLid = M(0xd9a21b, { roughness: 0.42, name: 'projects_box_lid' })
-  mesh(box(0.36, 0.17, 0.28), boxBody, 'projects_box_body', projectsBox, 0, 0.085, 0)
-  mesh(box(0.38, 0.035, 0.30), boxLid, 'projects_box_lid', projectsBox, 0, 0.1875, 0)
-  // the site's Caveat, bolder and with a thin dark outline so it holds up on purple at phone size
-  const projectsLabel = canvasTex(1024, 340, (ctx, width, height) => {
-    ctx.clearRect(0, 0, width, height)
-    ctx.font = '700 150px Caveat,"Bradley Hand",cursive'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(43,18,64,.85)'
-    ctx.strokeText('PROJECTS', width / 2, height / 2)
-    ctx.fillStyle = '#fff9ea'
-    ctx.fillText('PROJECTS', width / 2, height / 2)
-  })
-  mesh(new THREE.PlaneGeometry(0.3, 0.1), new THREE.MeshBasicMaterial({ map: projectsLabel, transparent: true, depthWrite: false }), 'projects_box_label', projectsBox, 0, 0.09, 0.141)
-  projectsBox.userData.focus = 'box'
-  mesh(box(0.045, 0.025, 0.012), gold, 'projects_box_latch', projectsBox, 0, 0.17, 0.156)
-  const notebookStack = stack('notebooks', -0.85, -0.16, [
+  // the notebooks sit where the projects box was, mirroring the laptop across the desk's centre
+  const notebookStack = stack('notebooks', 0.27, -0.12, [
     { w: 0.148, h: 0.013, d: 0.21, c: 0x1e5a3a, r: 0.1, t: 0.003, rough: 0.7 },
     { w: 0.148, h: 0.013, d: 0.21, c: 0x9be34a, r: -0.12, t: 0.003, rough: 0.7 },
     { w: 0.148, h: 0.013, d: 0.21, c: 0xfaf6ee, r: 0.04, t: 0.003, rough: 0.7, band: true },
   ])
   notebookStack.g.userData.action = 'medium'
-  const pen = new THREE.Group(); pen.name = 'pen'; pen.position.set(-0.6, TOP + 0.0323, 0.26); pen.rotation.y = 0.5; pen.scale.setScalar(1.4); scene.add(pen)
-  {
-    const inner = new THREE.Group(); inner.rotation.z = Math.PI / 2; pen.add(inner)
-    const navy = M(0x15233f, { roughness: 0.25, metalness: 0.2, name: 'pen_lacquer' })
-    mesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.11, 20), navy, 'pen_barrel', inner, 0, 0.0, 0)
-    mesh(new THREE.CylinderGeometry(0.0056, 0.0056, 0.004, 20), gold, 'pen_ring', inner, 0, 0.03, 0)
-    mesh(new THREE.CylinderGeometry(0.0048, 0.0052, 0.03, 20), navy, 'pen_cap', inner, 0, 0.07, 0)
-    mesh(box(0.0012, 0.036, 0.0016), gold, 'pen_clip', inner, 0.0058, 0.07, 0)
-    const tip = mesh(new THREE.ConeGeometry(0.0046, 0.022, 20), gold, 'pen_nib', inner, 0, -0.066, 0); tip.rotation.x = Math.PI
-  }
 
   /* ---------- espresso cup ---------- */
   const cup = new THREE.Group(); cup.name = 'espresso'; cup.position.set(0.36, TOP, 0.26); cup.rotation.y = -0.5; cup.scale.setScalar(1.4); scene.add(cup)
@@ -379,39 +373,13 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   if (links.track) guitar.userData.action = 'music'
   scene.add(guitar)
 
-  /* ---------- open notebook with handwriting ---------- */
-  const openNb = new THREE.Group(); openNb.name = 'notebook_closed'; openNb.position.set(-0.78, TOP, 0.24); openNb.rotation.y = 0.08; openNb.scale.setScalar(1.7); scene.add(openNb)
-  function pageTex(side) {
-    const t = canvasTex(592, 820, () => {}); t.userData.side = side; return t
-  }
-  function drawPage(tex, side) {
-    const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height
-    g.fillStyle = '#fbf7ec'; g.fillRect(0, 0, w, h)
-    g.strokeStyle = 'rgba(110,150,200,.45)'; g.lineWidth = 2; for (let y = 90; y < h; y += 42) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke() }
-    g.strokeStyle = 'rgba(230,80,110,.5)'; g.beginPath(); const mx = side ? 54 : w - 54; g.moveTo(mx, 0); g.lineTo(mx, h); g.stroke()
-    g.fillStyle = '#1f3a8a'; g.strokeStyle = '#1f3a8a'; g.lineWidth = 3.5; g.font = '500 38px Caveat,"Bradley Hand","Segoe Print",cursive'
-    if (!side) {
-      g.fillText('system design', 40, 70)
-      const bx = (x, y, l) => { g.strokeRect(x, y, 170, 70); g.fillText(l, x + 20, y + 48) }
-      bx(60, 140, 'client'); bx(60, 310, 'api'); bx(300, 310, 'cache'); bx(60, 480, 'database')
-      const ar = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); const a = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 14 * Math.cos(a - 0.5), y2 - 14 * Math.sin(a - 0.5)); g.moveTo(x2, y2); g.lineTo(x2 - 14 * Math.cos(a + 0.5), y2 - 14 * Math.sin(a + 0.5)); g.stroke() }
-      ar(145, 210, 145, 308); ar(145, 380, 145, 478); ar(232, 345, 298, 345)
-      g.fillText('[x] auth', 330, 520); g.fillText('[x] schema', 330, 562); g.fillText('[ ] deploy', 330, 604)
-    } else {
-      ['function ship() {', '  const idea = think();', '  const code = build(idea);', '  test(code);', '  return deploy(code);', '}', '', '// bugs = features', 'ship();'].forEach((l, i) => g.fillText(l, 76, 130 + i * 42 * 1))
-      g.strokeStyle = '#e0338a'; g.lineWidth = 3; g.beginPath(); g.ellipse(212, 130 + 8 * 42 - 10, 60, 24, 0, 0, 7); g.stroke()
-    }
-    tex.needsUpdate = true
-  }
-  const pgL = pageTex(0), pgR = pageTex(1); drawPage(pgL, 0); drawPage(pgR, 1)
-  {
-    const b = book(0.148, 0.014, 0.21, 0x1e5a3a, 'notebook_closed', { t: 0.003, rough: 0.7, band: true }); b.rotation.y = Math.PI / 2; openNb.add(b)
-  }
-
   /* ---------- room dressing: cork noticeboard, green bench, red stool ---------- */
   const stickies = []
   const dragListeners = []
   let hovered = null
+  // materials painted the wall's colour (the nightstand): they follow it through looks and day / night
+  const wallToned = []
+  const wallTone = (mat, shade) => { mat.userData.shade = shade; wallToned.push(mat); return mat }
   {
     const bd = new THREE.Group(); bd.name = 'cork_board'; bd.position.set(-1.2, 1.38, -0.445); bd.rotation.z = 0.04; scene.add(bd)
     mesh(box(0.62, 0.5, 0.02), M(0xf6efe0, { name: 'board_mat' }), 'board_frame', bd, 0, 0, 0.01)
@@ -435,13 +403,14 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     const zp = mesh(new THREE.PlaneGeometry(0.56, 0.44), new THREE.MeshStandardMaterial({ map: boardTexture, roughness: 0.95, name: 'cork_noticeboard' }), 'cork_noticeboard', bd, 0, 0, 0.0205); zp.castShadow = false
     bd.scale.setScalar(1.2)
     const stickyDefs = [
-      ['in', 'LinkedIn', links.linkedin, '#c3dd9c', -0.1, 0.02],
-      ['</>', 'GitHub', links.github, '#ffb6d6', 0.1, -0.02],
+      ['in', 'LinkedIn', links.linkedin, 'stickyA', -0.1, 0.02],
+      ['</>', 'GitHub', links.github, 'stickyB', 0.1, -0.02],
     ].filter(([, , url]) => url)
-    stickyDefs.forEach(([glyph, label, url, col, x, r]) => {
+    stickyDefs.forEach(([glyph, label, url, key, x, r]) => {
+      const col = () => '#' + lookTarget.objects[key].getHexString()
       // 512px and heavy type: on a phone the note is only a few dozen px wide
       const tex = canvasTex(512, 512, (g, w, h) => {
-        g.fillStyle = col; g.fillRect(0, 0, w, h)
+        g.fillStyle = col(); g.fillRect(0, 0, w, h)
         g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, 0, w, 40)
         g.fillStyle = '#2a1e33'; g.beginPath(); g.arc(w / 2, 175, 112, 0, 7); g.fill()
         g.fillStyle = '#fff'; g.font = '700 ' + (glyph.length > 2 ? 92 : 120) + 'px "Cormorant Garamond",Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(glyph, w / 2, 182)
@@ -449,12 +418,14 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
         g.font = '700 54px Caveat,"Bradley Hand",cursive'; g.fillStyle = 'rgba(42,30,51,.8)'; g.fillText('open ↗', w / 2, 466)
       })
       const n = mesh(box(0.165, 0.2, 0.004), null, 'sticky_' + label, bd, x, 0.0, 0.024)
-      n.material = [M(col, { roughness: 0.85 }), M(col, { roughness: 0.85 }), M(col, { roughness: 0.85 }), M(col, { roughness: 0.85 }), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, name: 'sticky_' + label }), M(col, { roughness: 0.85 })]
+      const edge = tone(M(0xffffff, { roughness: 0.85, name: 'sticky_edge_' + label }), key)
+      n.material = [edge, edge, edge, edge, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, name: 'sticky_' + label }), edge]
+      redrawOnLook.push(tex)
       n.rotation.z = r; n.userData = { url, r, h: 0, label, focus: 'board' }; stickies.push(n)
     })
     const bench = new THREE.Group(); bench.name = 'green_bench'; bench.position.set(-1.42, 0, -0.27); scene.add(bench)
-    mesh(box(0.6, 0.28, 0.32), M(0x5c8a3e, { roughness: 0.55, name: 'bench_green' }), 'bench_body', bench, 0, 0.14, 0)
-    ;[-0.15, 0.15].forEach((x, i) => mesh(box(0.26, 0.18, 0.01), M(0x7aa95a, { roughness: 0.5, name: 'bench_drawer' }), 'bench_drawer_' + i, bench, x, 0.14, 0.165))
+    mesh(box(0.6, 0.28, 0.32), wallTone(M(0xffffff, { roughness: 0.55, name: 'bench_body' }), 1), 'bench_body', bench, 0, 0.14, 0)
+    ;[-0.15, 0.15].forEach((x, i) => mesh(box(0.26, 0.18, 0.01), wallTone(M(0xffffff, { roughness: 0.5, name: 'bench_drawer' }), 0.96), 'bench_drawer_' + i, bench, x, 0.14, 0.165))
     mesh(box(0.64, 0.025, 0.34), M(0xd9a35f, { roughness: 0.5, name: 'bench_top' }), 'bench_top', bench, 0, 0.2925, 0)
     mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.06, 20), M(0xb5654a, { roughness: 0.85, name: 'plant_pot' }), 'plant_pot', bench, 0.14, 0.335, 0)
     const leafMats = [M(0x4d8a3c, { roughness: 0.7, name: 'plant_leaf' }), M(0x6a9e47, { roughness: 0.7, name: 'plant_leaf_light' })]
@@ -464,7 +435,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
       leaf.scale.set(1, 2.4, 0.3); leaf.rotation.set(Math.sin(ang) * tilt, 0, -Math.cos(ang) * tilt)
     }
     const stool = new THREE.Group(); stool.name = 'terracotta_stool'; stool.position.set(0.32, 0, 0.78); scene.add(stool)
-    const red = M(0xb8715a, { roughness: 0.85, envMapIntensity: 0.3, name: 'stool_terracotta' }), chr = M(0xd4d4d8, { metalness: 1, roughness: 0.2, name: 'stool_chrome' })
+    const red = tone(M(0xffffff, { roughness: 0.85, envMapIntensity: 0.3, name: 'stool_paint' }), 'stool'), chr = M(0xd4d4d8, { metalness: 1, roughness: 0.2, name: 'stool_chrome' })
     mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.05, 36), red, 'stool_seat', stool, 0, 0.5, 0)
     mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 12), chr, 'stool_stem', stool, 0, 0.25, 0)
     mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.02, 36), red, 'stool_base', stool, 0, 0.01, 0)
@@ -480,78 +451,61 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   }
   const couch = new THREE.Group(); couch.name = 'couch'; couch.position.set(1.25, 0, 0.35); couch.rotation.y = -Math.PI / 2; scene.add(couch)
   {
-    const cord = (base, hi, lo, name) => {
+    const cord = (key, name) => {
+      const base = '#ececec', hi = '#ffffff', lo = '#c4c4c4'
       const t = canvasTex(64, 64, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, lo); gr.addColorStop(0.5, hi); gr.addColorStop(1, lo); g.fillStyle = gr; g.fillRect(x, 0, 8, h) } g.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 400; i++) g.fillRect(Math.random() * w, Math.random() * h, 1, 1) })
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(21, 21); t.anisotropy = aniso
-      return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 2.2, roughness: 1, name })
+      return tone(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 2.2, roughness: 1, name }), key)
     }
-    const fab = cord('#7d8450', '#8f9760', '#626a3e', 'couch_khaki_corduroy'), cush = cord('#8a9157', '#9ca468', '#6c7444', 'couch_cushion_corduroy')
+    const fab = cord('couch', 'couch_corduroy'), cush = cord('couchCushion', 'couch_cushion_corduroy')
     rbox(1.1, 0.2, 0.78, 0.04, fab, 'couch_base', couch, 0, 0.14, 0)
     rbox(0.39, 0.17, 0.64, 0.07, cush, 'seat_cushion_l', couch, -0.195, 0.325, 0.06)
     rbox(0.39, 0.17, 0.64, 0.07, cush, 'seat_cushion_r', couch, 0.195, 0.325, 0.06)
     ;[-0.255, 0.255].forEach((x, i) => { const b = rbox(0.5, 0.36, 0.14, 0.08, cush, 'back_cushion_' + i, couch, x, 0.55, -0.18); b.rotation.x = -0.18 })
-    const bolster = mesh(new THREE.CapsuleGeometry(0.06, 0.2, 8, 16), M(0xfff1dc, { roughness: 0.95, name: 'bolster_cream' }), 'bolster', couch, 0.36, 0.5, 0.0); bolster.rotation.set(Math.PI / 2, 0, 0.1)
-    const p3 = rbox(0.24, 0.24, 0.09, 0.05, M(0xfff1dc, { roughness: 0.95, name: 'pillow_cream' }), 'pillow_cream', couch, -0.38, 0.5, 0.0); p3.rotation.set(-0.15, 0.35, 0.1)
-    const knit = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff3e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8cc6'; for (let y = 0; y < h; y += 64) g.fillRect(0, y + 8, w, 20); g.strokeStyle = 'rgba(150,110,80,.25)'; g.lineWidth = 2; for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 8); g.lineTo(x + 8, y); g.stroke() } })
+    const bolster = mesh(new THREE.CapsuleGeometry(0.06, 0.2, 8, 16), tone(M(0xffffff, { roughness: 0.95, name: 'bolster' }), 'pillowSoft'), 'bolster', couch, 0.36, 0.5, 0.0); bolster.rotation.set(Math.PI / 2, 0, 0.1)
+    const p3 = rbox(0.24, 0.24, 0.09, 0.05, tone(M(0xffffff, { roughness: 0.95, name: 'pillow_soft' }), 'pillowSoft'), 'pillow_cream', couch, -0.38, 0.5, 0.0); p3.rotation.set(-0.15, 0.35, 0.1)
+    const knit = canvasTex(256, 256, (g, w, h) => { g.fillStyle = pal.throwBase; g.fillRect(0, 0, w, h); g.fillStyle = pal.throwStripe; for (let y = 0; y < h; y += 64) g.fillRect(0, y + 8, w, 20); g.strokeStyle = 'rgba(150,110,80,.25)'; g.lineWidth = 2; for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 8); g.lineTo(x + 8, y); g.stroke() } })
     const throwM = new THREE.MeshStandardMaterial({ map: knit, roughness: 1, name: 'knit_throw' })
+    redrawOnLook.push(knit)
     const th1 = rbox(0.42, 0.035, 0.62, 0.02, throwM, 'throw_seat', couch, 0.2, 0.425, 0.1); th1.rotation.z = 0.05
     const th2 = rbox(0.04, 0.3, 0.55, 0.02, throwM, 'throw_drape', couch, 0.405, 0.3, 0.1); th2.rotation.z = 0.05
     rbox(1.1, 0.52, 0.2, 0.07, fab, 'couch_back', couch, 0, 0.5, -0.29)
     rbox(0.16, 0.36, 0.78, 0.06, fab, 'arm_l', couch, -0.47, 0.38, 0)
     rbox(0.16, 0.36, 0.78, 0.06, fab, 'arm_r', couch, 0.47, 0.38, 0)
-    const p1 = rbox(0.27, 0.27, 0.09, 0.04, M(0x9be34a, { roughness: 0.9, name: 'pillow_lime' }), 'pillow_lime', couch, -0.22, 0.52, -0.13); p1.rotation.set(-0.25, 0.1, 0.2)
-    const p2 = rbox(0.27, 0.27, 0.09, 0.04, M(0xff5fae, { roughness: 0.9, name: 'pillow_pink' }), 'pillow_pink', couch, 0.2, 0.5, -0.13); p2.rotation.set(-0.25, -0.12, -0.15)
+    const p1 = rbox(0.27, 0.27, 0.09, 0.04, tone(M(0xffffff, { roughness: 0.9, name: 'pillow_a' }), 'pillowA'), 'pillow_lime', couch, -0.22, 0.52, -0.13); p1.rotation.set(-0.25, 0.1, 0.2)
+    const p2 = rbox(0.27, 0.27, 0.09, 0.04, tone(M(0xffffff, { roughness: 0.9, name: 'pillow_b' }), 'pillowB'), 'pillow_pink', couch, 0.2, 0.5, -0.13); p2.rotation.set(-0.25, -0.12, -0.15)
     const ft = M(0x2a1a12, { roughness: 0.6, name: 'couch_feet' })
     ;[-1, 1].forEach(sx => [-1, 1].forEach(sz => mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.05, 12), ft, 'couch_foot', couch, sx * 0.48, 0.025, sz * 0.33)))
   }
 
-  /* ---------- pendant lamps (the two ceiling lights) ---------- */
+  /* ---------- paper lanterns (the two ceiling lights), coloured by the look ---------- */
   const lanterns = [], lamps = []
   // cords run all the way up to the top of the walls (3.6) so they never end in mid-air
-  // on tall phone screens
+  // on tall phone screens; the shade still hangs at `hang - drop`
   const CORD_TOP = 3.6
-  const brass = M(0xb4915a, { metalness: 0.85, roughness: 0.32, name: 'lamp_brass' })
-  const WARM = 0xffd49a
-  function pendant(x, z, name, build) {
+  function lantern(x, z, hang, shadeDrop, color, name) {
+    const drop = shadeDrop + (CORD_TOP - hang)
     const pivot = new THREE.Group(); pivot.name = name; pivot.position.set(x, CORD_TOP, z); scene.add(pivot)
-    const glows = [], l = new THREE.PointLight(WARM, 0, 3.5, 2); l.visible = false; pivot.add(l)
-    const hangs = build(pivot, glows, l)
-    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.014, 28), brass); canopy.position.set(x, CORD_TOP - 0.007, z); canopy.name = name + '_canopy'; scene.add(canopy)
-    lamps.push({ mats: glows, l })
-    // longer pendulum: scale the sway angle down so the lamp moves about as much as before
-    lanterns.push({ pivot, ph: Math.random() * 6, sway: 0.55 / hangs })
+    const mat = M(color, { emissive: color, emissiveIntensity: 0.2, roughness: 0.9, name: name + '_paper' })
+    mat.userData.dayGlow = 0.2
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20), mat); ball.scale.y = 0.92; ball.position.y = -drop; ball.name = name + '_shade'; ball.castShadow = true; pivot.add(ball)
+    // clicking a lantern flips the lights, like the wall switch
+    ball.userData.action = 'night'
+    const rib = M(new THREE.Color(color).multiplyScalar(0.45), { roughness: 0.8, name: name + '_rib' })
+    ;[-0.07, -0.035, 0, 0.035, 0.07].forEach((dy, i) => { const r = Math.sqrt(0.11 * 0.11 - dy * dy) + 0.0012; const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0016, 6, 48), rib); t.rotation.x = Math.PI / 2; t.position.y = -drop + dy * 0.92; t.name = name + '_ring_' + i; pivot.add(t) })
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, drop, 6), M(0x2a2024, { name: 'cord' })); cord.position.y = -drop / 2; pivot.add(cord)
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.018, 24), M(0xf3eeee, { roughness: 0.5, name: 'ceiling_canopy' })); canopy.position.set(x, CORD_TOP - 0.009, z); canopy.name = name + '_canopy'; scene.add(canopy)
+    const l = new THREE.PointLight(color, 0, 3.5, 2); l.position.y = -drop; l.visible = false; pivot.add(l)
+    // paper, ribs and light ease toward the look's colour (see tick)
+    lamps.push({ mats: [mat], l, rib, color: new THREE.Color(color), target: new THREE.Color(color) })
+    // longer pendulum: scale the sway angle down so the shade moves as much as before
+    lanterns.push({ pivot, ball, ph: Math.random() * 6, sway: shadeDrop / drop })
   }
-  const glow = (c, name, rough = 0.3) => M(c, { emissive: WARM, emissiveIntensity: 0.1, roughness: rough, name })
-  // left: a brass ring hung on three fine cords, with small opal bulbs resting along it
-  pendant(-0.45, -0.05, 'pendant_ring', (pivot, glows, l) => {
-    const y = 1.6, drop = CORD_TOP - y, R = 0.15
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0065, 10, 72), brass); ring.rotation.x = Math.PI / 2; ring.position.y = -drop; ring.castShadow = true; ring.name = 'ring_brass'; pivot.add(ring)
-    const bulbMat = glow(0xf6ecd8, 'ring_bulb', 0.25); bulbMat.emissiveIntensity = 0.25; glows.push(bulbMat)
-    const N = 7
-    for (let i = 0; i < N; i++) {
-      const ang = (i / N) * Math.PI * 2 + 0.3
-      const bx = Math.cos(ang) * R, bz = Math.sin(ang) * R
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 14), bulbMat); bulb.position.set(bx, -drop - 0.03, bz); bulb.name = 'ring_bulb_' + i; pivot.add(bulb)
-      const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.02, 10), brass); socket.position.set(bx, -drop - 0.006, bz); pivot.add(socket)
-    }
-    ;[0.1, 2.3, 4.5].forEach((ang, i) => strand(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(ang) * R, -drop, Math.sin(ang) * R), 0.0016, brass, 'ring_cord_' + i, pivot))
-    l.position.y = -drop - 0.12
-    return drop
-  })
-  // right: a khaki dome pendant with a brass rim and a warm bulb underneath
-  pendant(0.85, -0.02, 'pendant_dome', (pivot, glows, l) => {
-    const y = 1.62, drop = CORD_TOP - y
-    const prof = [[0.014, 0.1], [0.05, 0.096], [0.095, 0.072], [0.128, 0.03], [0.14, -0.012], [0.141, -0.022]].map(p => new THREE.Vector2(p[0], p[1]))
-    const shade = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), M(0xa39b72, { roughness: 0.55, side: THREE.DoubleSide, name: 'dome_khaki' }))
-    shade.position.y = -drop; shade.castShadow = true; shade.name = 'dome_shade'; pivot.add(shade)
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.1405, 0.0035, 8, 56), brass); rim.rotation.x = Math.PI / 2; rim.position.y = -drop - 0.022; pivot.add(rim)
-    const bulbMat = glow(0xfff1d6, 'dome_bulb', 0.2); bulbMat.emissiveIntensity = 0.35; glows.push(bulbMat)
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 14), bulbMat); bulb.position.y = -drop - 0.012; pivot.add(bulb)
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.03, 14), brass); cap.position.y = -drop + 0.112; pivot.add(cap)
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, drop - 0.1, 6), brass); cord.position.y = -(drop - 0.1) / 2; pivot.add(cord)
-    l.position.y = -drop - 0.06
-    return drop
-  })
+  {
+    const [left, right] = lookById(look).room.lanterns
+    lantern(-0.45, -0.05, 2.15, 0.55, left, 'lantern_left')
+    lantern(0.85, -0.02, 2.08, 0.5, right, 'lantern_right')
+  }
 
   /* ---------- window onto the magic garden (day + night painters) ---------- */
   const mixHex = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()
@@ -647,7 +601,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   let windowLight
   {
     const win = new THREE.Group(); win.name = 'window'; scene.add(win)
-    const W = 1.5, H = 0.75, cx = 0.25, cy = 1.16, wz = -0.447
+    const W = 1.5, H = 0.75, cx = 0.42, cy = 1.16, wz = -0.447
     const garden = mesh(new THREE.PlaneGeometry(W, H), gardenMat, 'garden_view', win, cx, cy, wz); garden.castShadow = garden.receiveShadow = false
     const frame = M(0xf6eee2, { roughness: 0.5, name: 'window_frame_cream' }), t = 0.04, d = 0.05
     mesh(box(W + 2 * t, t, d), frame, 'frame_top', win, cx, cy + H / 2 + t / 2, wz + d / 2)
@@ -665,13 +619,13 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   /* wall pieces that block the sun everywhere except the window opening */
   {
     const occ = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, name: 'sun_occluder' })
-    const cx = 0.25, cy = 1.16, hw = 0.79, hh = 0.415, z = -0.43
+    const cx = 0.42, cy = 1.16, hw = 0.79, hh = 0.415, z = -0.43
     const piece = (x0, x1, y0, y1) => { const m = new THREE.Mesh(box(x1 - x0, y1 - y0, 0.02), occ); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); m.castShadow = true; m.name = 'sun_occluder'; scene.add(m) }
     piece(-5, 5, 0, cy - hh); piece(-5, 5, cy + hh, 3.6); piece(-5, cx - hw, cy - hh, cy + hh); piece(cx + hw, 5, cy - hh, cy + hh)
   }
 
   /* ---------- light switch (day / night) ---------- */
-  const switchG = new THREE.Group(); switchG.name = 'light_switch'; switchG.position.set(1.32, 1.05, -0.44); switchG.userData.action = 'night'; scene.add(switchG)
+  const switchG = new THREE.Group(); switchG.name = 'light_switch'; switchG.position.set(1.42, 1.05, -0.44); switchG.userData.action = 'night'; scene.add(switchG)
   mesh(box(0.075, 0.115, 0.012), M(0xf2ece0, { roughness: 0.5, name: 'switch_plate' }), 'switch_plate', switchG, 0, 0, 0.006)
   mesh(box(0.055, 0.09, 0.004), M(0xe2dac8, { roughness: 0.6, name: 'switch_inset' }), 'switch_inset', switchG, 0, 0, 0.011)
   const switchNub = mesh(box(0.03, 0.042, 0.016), M(0xfaf6ee, { roughness: 0.35, name: 'switch_nub' }), 'switch_nub', switchG, 0, night ? -0.02 : 0.02, 0.016)
@@ -691,7 +645,6 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
       const bd = stickies.find((n) => n.userData.focus === 'board')?.parent
       return bd && { at: bd.localToWorld(new THREE.Vector3(0, 0, 0.03)), halfW: 0.44, halfH: 0.36, rise: 0.06 }
     }
-    if (key === 'box') return { at: projectsBox.localToWorld(new THREE.Vector3(0, 0.1, 0.14)), halfW: 0.3, halfH: 0.22, rise: 0.22 }
     return null
   }
   function updateGoal() {
@@ -707,7 +660,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     const portrait = camera.aspect < 1
     const x = portrait ? -0.1 : 0.0
     goal.look.set(x, portrait ? 1.0 : 0.8, 0.1)
-    goal.eye.set(x, 1.35, Math.max(1.9, fitDist(portrait ? 1.46 : 1.45, 0.55)))
+    goal.eye.set(x, 1.35, Math.max(1.9, fitDist(portrait ? 1.52 : 1.45, 0.55)))
   }
   function setFocus(key) {
     if (focused === key) return
@@ -716,6 +669,23 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     if (onFocusChange) onFocusChange(!!key)
   }
   let firstResize = true
+
+  // where each lantern's lower rim sits on screen, for the light rays drawn over the canvas (LanternRays.jsx)
+  const rimP = new THREE.Vector3()
+  let lightsSent = ''
+  function reportLights() {
+    if (!onLights) return
+    const r = canvas.getBoundingClientRect()
+    const spots = lanterns.map(({ ball }) => {
+      ball.getWorldPosition(rimP); rimP.y -= 0.085; rimP.project(camera)
+      return { x: (rimP.x + 1) / 2 * r.width + r.left, y: (1 - rimP.y) / 2 * r.height + r.top }
+    })
+    const on = Math.round(nightK * 50) / 50
+    const key = on + spots.map(p => Math.round(p.x) + ',' + Math.round(p.y)).join(';')
+    if (key === lightsSent) return
+    lightsSent = key
+    onLights({ on, spots })
+  }
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false)
     camera.aspect = w / h; camera.updateProjectionMatrix()
@@ -727,7 +697,6 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   const clock = new THREE.Clock(); let lastScr = -1; let rafId = 0
   const L = (a, b) => a + (b - a) * nightK
-  const wallDay = new THREE.Color(0xffffff), wallNite = new THREE.Color(0x7aa3b8)
   function tick() {
     if (disposed) return
     rafId = requestAnimationFrame(tick)
@@ -750,11 +719,18 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     rim.intensity = L(0.5, 0.12)
     scene.environmentIntensity = L(0.4, 0.08)
     renderer.toneMappingExposure = L(1.08, 0.8)
+    const lk = reduce ? 1 : 0.06
+    bgDay.lerp(lookTarget.bgDay, lk); bgNight.lerp(lookTarget.bgNight, lk)
+    wallDay.lerp(lookTarget.wall, lk); wallNite.lerp(lookTarget.wallNight, lk)
+    themed.forEach(o => o.mat.color.lerp(lookTarget.objects[o.key], lk))
     scene.background.copy(bgDay).lerp(bgNight, nightK)
     wallMat.color.copy(wallDay).lerp(wallNite, nightK)
+    wallToned.forEach(m => m.color.copy(wallMat.color).multiplyScalar(m.userData.shade))
     windowLight.intensity = L(0.9, 0.04)
     lamps.forEach(o => {
-      o.mats.forEach(m => { m.emissiveIntensity = L(m.name === 'dome_bulb' ? 0.35 : m.name === 'ring_bulb' ? 0.25 : 0.1, 0.95) })
+      o.color.lerp(o.target, lk)
+      o.mats.forEach(m => { m.color.copy(o.color); m.emissive.copy(o.color); m.emissiveIntensity = L(m.userData.dayGlow ?? 0.1, 0.95) })
+      o.rib.color.copy(o.color).multiplyScalar(0.45); o.l.color.copy(o.color)
       o.l.intensity = nightK * 1.3
       o.l.visible = nightK > 0.02
     })
@@ -766,17 +742,18 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
       s.scale.setScalar(0.025 + u * 0.085); s.material.opacity = Math.sin(Math.PI * u) * 0.3
     })
     if (t - lastScr > 0.08) { lastScr = t; drawScreen(t) }
-    stickies.forEach(n => { const u = n.userData; u.h += ((n === hovered && n.userData.url ? 1 : 0) - u.h) * 0.18; if (u.group) { u.group.scale.setScalar(1 + u.h * 0.18); return } n.position.z = 0.024 + u.h * 0.035; n.scale.setScalar(1 + u.h * 0.14); n.rotation.z = u.r * (1 - u.h) })
+    stickies.forEach(n => { const u = n.userData; u.h += ((n === hovered && n.userData.url ? 1 : 0) - u.h) * 0.18; if (u.group) { u.group.scale.setScalar(1 + u.h * 0.04); return } n.position.z = 0.024 + u.h * 0.035; n.scale.setScalar(1 + u.h * 0.03); n.rotation.z = u.r * (1 - u.h) })
     const lapHov = laptopHover ? 1 : 0
     laptopHoverK += (lapHov - laptopHoverK) * 0.12
-    laptop.scale.setScalar(LAPTOP_SCALE * (1 + laptopHoverK * 0.03))
+    laptop.scale.setScalar(LAPTOP_SCALE * (1 + laptopHoverK * 0.008))
     renderer.render(scene, camera)
+    reportLights()
   }
 
   /* ---------- interactions: hover + click ---------- */
   let laptopHover = false, laptopHoverK = 0
   const ray = new THREE.Raycaster(), v = new THREE.Vector2()
-  const interactive = [...stickies, laptop, switchG, projectsBox, notebookStack.g]
+  const interactive = [...stickies, laptop, switchG, notebookStack.g, ...lanterns.map(l => l.pivot)]
   if (guitar.userData.action) interactive.push(guitar)
   if (cup.userData.action) interactive.push(cup)
   // raycast one screen point; returns the nearest interactive object and its distance
@@ -846,7 +823,6 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
     const { url, action } = hit.userData
     if (url) window.open(url, '_blank', 'noopener')
     else if (action === 'desktop') { if (onOpenDesktop) onOpenDesktop() }
-    else if (action === 'projects' && onOpenProjects) onOpenProjects()
     else if (action === 'night') toggleNight()
     else if (action === 'email') window.location.href = links.email
     else if (action === 'music' && onTrackPlay) onTrackPlay()
@@ -871,9 +847,7 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       if (disposed) return
-      drawPage(pgL, 0); drawPage(pgR, 1)
       stickies.forEach(n => { const t = n.material[4]; if (t && t.map) redraw(t.map) })
-      redraw(projectsLabel)
     })
   }
   tick()
@@ -899,9 +873,20 @@ export function createRoom({ container, links = {}, profile = {}, onOpenDesktop,
       })
     })
     if (scene.environment) scene.environment.dispose()
+    pmrem.dispose()
     renderer.dispose()
     canvas.remove()
   }
 
-  return { dispose, toggleNight, isNight: () => night, unfocus: () => setFocus(null) }
+  const setLook = (id) => {
+    lookTarget = tint(id)
+    buildEnv(id)
+    pal = lookById(id).room.objects
+    // painted textures (sticky notes, knit throw) redraw at once; the screen redraws every few frames
+    redrawOnLook.forEach(redraw)
+    screenGlow?.color.set(pal.screen.wall[1])
+    lookById(id).room.lanterns.forEach((c, i) => lamps[i]?.target.set(c))
+  }
+
+  return { dispose, toggleNight, setLook, isNight: () => night, unfocus: () => setFocus(null) }
 }

@@ -3,19 +3,29 @@ import { createRoom } from '../room/scene.js'
 import { about, githubProjects, profile, projects, skills, tracks } from '../content.js'
 import Desktop from './Desktop.jsx'
 import MusicPlayer from './MusicPlayer.jsx'
+import LanternRays from './LanternRays.jsx'
+import { readLook, saveLook } from '../looks.js'
 
+const ROOM_LOOK = 'night'
 const hrefOf = (label) => profile.links.find((link) => link.label === label)?.href || ''
 const selectedProjects = githubProjects.filter((project) => project.cardOnHover)
 export default function Room() {
   const stageRef = useRef(null)
   const roomRef = useRef(null)
   const audioRef = useRef(null)
+  const raysRef = useRef(null)
   const [desktopOpen, setDesktopOpen] = useState(false)
   const [projectsOpen, setProjectsOpen] = useState(false)
   const [projectDetails, setProjectDetails] = useState({})
   const [musicOpen, setMusicOpen] = useState(false)
   const [touched, setTouched] = useState(false)
   const [zoomed, setZoomed] = useState(false)
+  // the room is always night; only the laptop's desktop lets the visitor pick a look
+  const [deskLook, setDeskLook] = useState(readLook)
+  const chooseDeskLook = (id) => {
+    setDeskLook(id)
+    saveLook(id)
+  }
 
   useEffect(() => {
     if (!projectsOpen) return
@@ -33,7 +43,7 @@ export default function Room() {
         const languageData = languageResponse?.ok ? await languageResponse.json().catch(() => ({})) : {}
         return {
           ...project,
-          name: repo.name || project.name,
+          name: project.name || repo.name,
           description: repo.description || project.description,
           language: repo.language || project.language,
           languages: Object.keys(languageData),
@@ -76,6 +86,7 @@ export default function Room() {
     const room = createRoom({
       container: stageRef.current,
       profile: { name: profile.name, role: profile.role, skills },
+      look: ROOM_LOOK,
       links: {
         github: hrefOf('GitHub'),
         linkedin: hrefOf('LinkedIn'),
@@ -84,10 +95,7 @@ export default function Room() {
         medium: profile.mediumHref,
         track: tracks.length > 0,
       },
-      onOpenProjects: () => {
-        setProjectsOpen(true)
-        setTouched(true)
-      },
+      onLights: (l) => raysRef.current?.update(l),
       onTrackPlay: () => {
         setMusicOpen(true)
         // play() has to run inside the click that triggered it, or browsers block it
@@ -110,16 +118,17 @@ export default function Room() {
   }, [])
 
   return (
-    <div className="room">
+    <div className="room" data-look={ROOM_LOOK}>
       <div
         ref={stageRef}
         className="room__stage"
         role="img"
-        aria-label="A 3D room with a desk, a project box that opens selected projects, a guitar that opens a music player, sticky notes on a cork board and a window onto a garden."
+        aria-label="A 3D room with a desk, a laptop that opens a desktop with projects, a guitar that opens a music player, sticky notes on a cork board and a window onto a garden."
       />
+      <LanternRays apiRef={raysRef} />
       {!touched && (
         <p className="room__hint">
-          laptop: desktop · project box: projects · notebooks: Medium · guitar: music
+          laptop: desktop & projects · notebooks: Medium · guitar: music
         </p>
       )}
       {zoomed && (
@@ -189,6 +198,8 @@ export default function Room() {
           about={about}
           skills={skills}
           projects={projects}
+          lookId={deskLook}
+          onLook={chooseDeskLook}
           onClose={() => setDesktopOpen(false)}
         />
       )}
