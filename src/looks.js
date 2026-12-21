@@ -35,14 +35,5 @@ export const LOOKS = [
   },
 ]
 
-const KEY = 'desktop-look'
 
 export const lookById = (id) => LOOKS.find((l) => l.id === id) || LOOKS[0]
-
-export function readLook() {
-  try { return lookById(localStorage.getItem(KEY)).id } catch { return LOOKS[0].id }
-}
-
-export function saveLook(id) {
-  try { localStorage.setItem(KEY, id) } catch { /* private mode: the choice just isn't kept */ }
-}

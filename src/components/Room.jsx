@@ -4,7 +4,6 @@ import { about, githubProjects, profile, projects, skills, tracks } from '../con
 import Desktop from './Desktop.jsx'
 import MusicPlayer from './MusicPlayer.jsx'
 import LanternRays from './LanternRays.jsx'
-import { readLook, saveLook } from '../looks.js'
 
 const ROOM_LOOK = 'night'
 const hrefOf = (label) => profile.links.find((link) => link.label === label)?.href || ''
@@ -21,10 +20,10 @@ export default function Room() {
   const [touched, setTouched] = useState(false)
   const [zoomed, setZoomed] = useState(false)
   // the room is always night; only the laptop's desktop lets the visitor pick a look
-  const [deskLook, setDeskLook] = useState(readLook)
+  // the desktop always opens in sky; a switch to night lasts until the page reloads
+  const [deskLook, setDeskLook] = useState('sky')
   const chooseDeskLook = (id) => {
     setDeskLook(id)
-    saveLook(id)
   }
 
   useEffect(() => {
