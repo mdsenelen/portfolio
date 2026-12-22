@@ -120,47 +120,78 @@ body {
   animation: hint-out 1s ease 9s forwards;
 }
 
-/* phones and portrait screens: three lines that open a full-page menu */
-.room__menu-toggle,
+/* phones and portrait screens: a small exit button that opens a full-page menu */
+.exit-btn--room,
 .room__hint-phone {
   display: none;
 }
 
 /* --u is one phone pixel. Chrome's "Desktop site" lays a phone out 980px wide and shrinks it,
    so there the menu is sized from the screen's width instead (see the media query below). */
-.room__menu-toggle,
+.exit-btn,
+.room__hint,
 .room__menu {
   --u: 1px;
 }
 
-.room__menu-toggle {
+/* 2000s gel pill, tinted like the wall so the laptop and guitar still catch the eye first */
+.exit-btn {
   position: fixed;
-  top: calc(10 * var(--u) + env(safe-area-inset-top));
-  right: calc(10 * var(--u));
+  top: calc(8 * var(--u) + env(safe-area-inset-top));
+  right: calc(8 * var(--u));
   z-index: 13;
-  place-content: center;
-  gap: calc(8 * var(--u));
-  width: calc(64 * var(--u));
-  height: calc(64 * var(--u));
-  padding: 0;
+  /* the finger gets more room than the visible pill */
+  padding: calc(8 * var(--u));
   border: 0;
-  border-radius: calc(12 * var(--u));
-  background: transparent;
+  background: none;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
-.room__menu-toggle span {
-  width: calc(38 * var(--u));
-  height: calc(3.5 * var(--u));
-  border-radius: calc(2 * var(--u));
-  background: #fff6e2;
-  /* keeps the lines visible on the bright daytime wall */
-  box-shadow: 0 0 calc(5 * var(--u)) rgba(24, 14, 52, 0.75);
+.exit-btn__gel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  height: calc(34 * var(--u));
+  padding: 0 calc(13 * var(--u));
+  overflow: hidden;
+  border: calc(1 * var(--u)) solid #a99fd6;
+  border-radius: calc(17 * var(--u));
+  background: linear-gradient(180deg, #6a5cb0 0%, #41338a 48%, #2c2068 52%, #5546a0 100%);
+  box-shadow:
+    inset 0 0 0 calc(1 * var(--u)) rgba(20, 12, 56, 0.55),
+    0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(8, 4, 30, 0.5);
+  color: #ece6ff;
+  font: 700 calc(15 * var(--u)) / 1 'Lucida Grande', 'Trebuchet MS', Verdana, Tahoma, sans-serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 calc(1 * var(--u)) calc(1 * var(--u)) rgba(12, 6, 40, 0.7);
 }
 
-.room__menu-toggle:active { opacity: 0.6; }
+/* the wet highlight along the top */
+.exit-btn__gel::before {
+  content: '';
+  position: absolute;
+  inset: calc(2 * var(--u)) calc(6 * var(--u)) auto;
+  height: 42%;
+  border-radius: calc(12 * var(--u));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.06));
+}
+
+.exit-btn__door {
+  width: calc(18 * var(--u));
+  height: calc(15 * var(--u));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.exit-btn:active .exit-btn__gel {
+  background: linear-gradient(180deg, #2c2068 0%, #5546a0 100%);
+}
 
 .room__menu {
   width: 100%;
@@ -183,18 +214,6 @@ body {
 @keyframes menu-in {
   from { opacity: 0; }
 }
-
-.room__menu-close {
-  display: grid;
-}
-
-.room__menu-close span {
-  grid-area: 1 / 1;
-  box-shadow: none;
-}
-
-.room__menu-close span:first-child { transform: rotate(45deg); }
-.room__menu-close span:last-child { transform: rotate(-45deg); }
 
 .room__menu-page {
   display: flex;
@@ -255,21 +274,29 @@ body {
 }
 
 .room__menu :focus-visible,
-.room__menu-toggle:focus-visible {
+.exit-btn:focus-visible {
   outline: calc(2 * var(--u)) solid #ffd166;
   outline-offset: calc(3 * var(--u));
 }
 
 @media (max-width: 640px), (max-aspect-ratio: 1/1) {
-  .room__menu-toggle { display: grid; }
-  .room__hint { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  .exit-btn--room { display: block; }
+  .room__hint {
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100vw - 32 * var(--u));
+    padding: calc(11 * var(--u)) calc(18 * var(--u));
+    font-size: calc(22 * var(--u));
+    text-align: center;
+  }
   .room__hint-wide { display: none; }
   .room__hint-phone { display: inline; }
 }
 
 /* a phone in "Desktop site" mode: wide like a tablet but as tall and narrow as a phone */
 @media (min-width: 641px) and (max-aspect-ratio: 7/10) {
-  .room__menu-toggle,
+  .exit-btn,
+  .room__hint,
   .room__menu { --u: calc(100vw / 412); }
 }
 
@@ -1319,11 +1346,5 @@ body {
 
   .window__body {
     max-height: calc(100dvh - 34px - 36px - var(--dock-clearance, 94px) - 24px);
-  }
-
-  .room__hint {
-    font-size: 17px;
-    width: calc(100% - 32px);
-    text-align: center;
   }
 }
