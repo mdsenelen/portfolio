@@ -4,6 +4,7 @@ import { about, githubProjects, profile, projects, skills, tracks } from '../con
 import Desktop from './Desktop.jsx'
 import MusicPlayer from './MusicPlayer.jsx'
 import LanternRays from './LanternRays.jsx'
+import RoomMenu from './RoomMenu.jsx'
 
 const ROOM_LOOK = 'night'
 const hrefOf = (label) => profile.links.find((link) => link.label === label)?.href || ''
@@ -25,6 +26,26 @@ export default function Room() {
   const chooseDeskLook = (id) => {
     setDeskLook(id)
   }
+
+  const openDesktop = () => {
+    setDesktopOpen(true)
+    setTouched(true)
+  }
+  const playMusic = () => {
+    setMusicOpen(true)
+    // play() has to run inside the click that triggered it, or browsers block it
+    audioRef.current?.play().catch(() => undefined)
+  }
+  const menuItems = [
+    { label: 'Desktop & projects', onSelect: openDesktop },
+    { label: 'Music', onSelect: tracks.length > 0 ? playMusic : null },
+    { label: 'Medium', href: profile.mediumHref },
+    { label: 'GitHub', href: hrefOf('GitHub') },
+    { label: 'LinkedIn', href: hrefOf('LinkedIn') },
+    { label: 'Resume', href: profile.resumeHref },
+    { label: 'Email', href: profile.email && `mailto:${profile.email}` },
+    { label: 'Lights on / off', onSelect: () => roomRef.current?.toggleNight() },
+  ]
 
   useEffect(() => {
     if (!projectsOpen) return
@@ -127,9 +148,11 @@ export default function Room() {
       <LanternRays apiRef={raysRef} />
       {!touched && (
         <p className="room__hint">
-          laptop: desktop & projects · notebooks: Medium · guitar: music
+          <span className="room__hint-wide">laptop: desktop & projects · notebooks: Medium · guitar: music</span>
+          <span className="room__hint-phone">tap the laptop, guitar or notes</span>
         </p>
       )}
+      <RoomMenu items={menuItems} onOpen={() => setTouched(true)} />
       {zoomed && (
         <button type="button" className="room__back" onClick={() => roomRef.current?.unfocus()}>
           ← back to room

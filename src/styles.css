@@ -120,6 +120,92 @@ body {
   animation: hint-out 1s ease 9s forwards;
 }
 
+/* phones and portrait screens: everything clickable in the room, as a plain list */
+.room__menu,
+.room__hint-phone {
+  display: none;
+}
+
+.room__menu {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  z-index: 13;
+}
+
+.room__menu-toggle {
+  display: grid;
+  place-content: center;
+  gap: 5px;
+  width: 48px;
+  height: 48px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid rgba(42, 30, 51, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.room__menu-toggle span {
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background: #4a3560;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.room__menu-toggle[aria-expanded='true'] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.room__menu-toggle[aria-expanded='true'] span:nth-child(2) { opacity: 0; }
+.room__menu-toggle[aria-expanded='true'] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+.room__menu-list {
+  width: 220px;
+  max-height: calc(100dvh - 90px);
+  margin: 10px 0 0;
+  padding: 8px;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: #fbf7ef;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  list-style: none;
+}
+
+.room__menu-list a,
+.room__menu-list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #4a3560;
+  font: 600 17px/1.2 ui-sans-serif, system-ui, sans-serif;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.room__menu-list a:active,
+.room__menu-list button:active {
+  background: rgba(74, 53, 96, 0.12);
+}
+
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+  .room__menu { display: block; }
+  .room__hint { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  .room__hint-wide { display: none; }
+  .room__hint-phone { display: inline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room__menu-toggle span { transition: none; }
+}
+
 /* shown while the camera is zoomed onto the board or the projects box (touch) */
 .room__back {
   position: fixed;
@@ -336,6 +422,11 @@ body {
   box-shadow: inset 0 1px 0 #fff, 0 10px 26px rgba(20, 20, 30, 0.38);
   color: #2b2f36;
   font: 12px/1.3 'Lucida Grande', 'Segoe UI', Tahoma, sans-serif;
+}
+
+/* leave the corner to the menu button */
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+  .room__music-player { top: calc(72px + env(safe-area-inset-top)); }
 }
 
 .room__music-screen {

@@ -13,7 +13,6 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
   container.appendChild(canvas)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap // PCFSoft is gone in r186; sun.shadow.radius softens instead
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -499,7 +498,7 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     // paper, ribs and light ease toward the look's colour (see tick)
     lamps.push({ mats: [mat], l, rib, color: new THREE.Color(color), target: new THREE.Color(color) })
     // longer pendulum: scale the sway angle down so the shade moves as much as before
-    lanterns.push({ pivot, ball, ph: Math.random() * 6, sway: shadeDrop / drop })
+    lanterns.push({ pivot, ball, canopy, ph: Math.random() * 6, sway: shadeDrop / drop })
   }
   {
     const [left, right] = lookById(look).room.lanterns
@@ -647,6 +646,28 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     }
     return null
   }
+  // phones and other portrait screens get their own arrangement: the wide room would have to shrink
+  // into a thin strip, so the board goes above the window, the guitar and lanterns move in, and the couch leaves
+  let portraitLayout = null
+  function arrange(portrait) {
+    if (portraitLayout === portrait) return
+    portraitLayout = portrait
+    if (portrait && focused) setFocus(null)
+    const board = scene.getObjectByName('cork_board')
+    board.position.set(portrait ? -0.02 : -1.2, portrait ? 2.1 : 1.38, -0.445)
+    board.scale.setScalar(portrait ? 1.75 : 1.2)
+    board.updateWorldMatrix(true, true)
+    couch.visible = !portrait
+    guitar.position.x = portrait ? 0.74 : 0.78
+    scene.getObjectByName('terracotta_stool').position.x = portrait ? -0.2 : 0.32
+    const spots = portrait ? [[-0.72, 1.0], [0.72, 0.93]] : [[-0.45, 0], [0.85, 0]]
+    lanterns.forEach(({ pivot, canopy }, i) => {
+      const [x, lift] = spots[i]
+      // the extra cord disappears behind the ceiling
+      pivot.position.x = canopy.position.x = x
+      pivot.position.y = CORD_TOP + lift
+    })
+  }
   function updateGoal() {
     const spot = focused && focusSpot(focused)
     if (spot) {
@@ -655,12 +676,13 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
       goal.eye.set(spot.at.x, spot.at.y + spot.rise, spot.at.z + d)
       return
     }
-    // portrait phones: frame the board (left edge ≈ -1.57) through the light switch (≈ 1.36);
-    // small things are read by tapping to zoom in
-    const portrait = camera.aspect < 1
-    const x = portrait ? -0.1 : 0.0
-    goal.look.set(x, portrait ? 1.0 : 0.8, 0.1)
-    goal.eye.set(x, 1.35, Math.max(1.9, fitDist(portrait ? 1.52 : 1.45, 0.55)))
+    if (camera.aspect < 1) {
+      goal.look.set(0, 1.3, 0.1)
+      goal.eye.set(0, 1.5, 0.1 + fitDist(0.98, 1.4))
+      return
+    }
+    goal.look.set(0, 0.8, 0.1)
+    goal.eye.set(0, 1.35, Math.max(1.9, fitDist(1.45, 0.55)))
   }
   function setFocus(key) {
     if (focused === key) return
@@ -687,8 +709,12 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     onLights({ on, spots })
   }
   function resize() {
-    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false)
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight
+    // phone screens are denser than 2x; capping there looked soft
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 640 ? 3 : 2))
+    renderer.setSize(w, h, false)
     camera.aspect = w / h; camera.updateProjectionMatrix()
+    arrange(camera.aspect < 1)
     updateGoal()
     if (firstResize) { firstResize = false; view.look.copy(goal.look); view.eye.copy(goal.eye) }
   }
@@ -713,7 +739,8 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     camera.position.set(view.eye.x + mouse.sx * 0.14 * px + Math.sin(t * 0.13) * 0.1 * dr, view.eye.y - mouse.sy * 0.05 * px + Math.sin(t * 0.19) * 0.03 * dr, view.eye.z)
     camera.lookAt(view.look)
     // day / night lighting
-    hemi.intensity = L(0.5, 0.1)
+    // the lanterns hang higher in the portrait layout, so the room below needs more light
+    hemi.intensity = L(0.5, portraitLayout ? 0.3 : 0.1)
     key.intensity = L(0.5, 0.06)
     sun.intensity = L(3.0, 0.0)
     rim.intensity = L(0.5, 0.12)
@@ -731,7 +758,7 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
       o.color.lerp(o.target, lk)
       o.mats.forEach(m => { m.color.copy(o.color); m.emissive.copy(o.color); m.emissiveIntensity = L(m.userData.dayGlow ?? 0.1, 0.95) })
       o.rib.color.copy(o.color).multiplyScalar(0.45); o.l.color.copy(o.color)
-      o.l.intensity = nightK * 1.3
+      o.l.intensity = nightK * (portraitLayout ? 2.2 : 1.3)
       o.l.visible = nightK > 0.02
     })
     switchNub.position.y = L(0.02, -0.02)
@@ -817,7 +844,8 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
       // tapping empty space while zoomed goes back to the room
       if (!hit) { if (focused) setFocus(null); return }
       const spot = hit.userData.focus
-      if (spot && focused !== spot) { setFocus(spot); return }
+      // (in the portrait layout the notes are already big enough to open on the first tap)
+      if (spot && !portraitLayout && focused !== spot) { setFocus(spot); return }
     }
     if (!hit) return
     const { url, action } = hit.userData
