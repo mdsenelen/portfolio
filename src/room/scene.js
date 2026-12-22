@@ -295,7 +295,8 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
   }
 
   /* ---------- water glass ---------- */
-  const glassG = new THREE.Group(); glassG.name = 'water_glass'; glassG.position.set(0.02, TOP, 0.3); glassG.scale.setScalar(1.4); scene.add(glassG)
+  // lifted a hair: a base level with the desk top flickers (z-fighting) under the lanterns
+  const glassG = new THREE.Group(); glassG.name = 'water_glass'; glassG.position.set(0.02, TOP + 0.002, 0.3); glassG.scale.setScalar(1.4); scene.add(glassG)
   {
     const gm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0, envMapIntensity: 0.5, side: THREE.DoubleSide, depthWrite: false, name: 'glass' })
     const gl = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.031, 0], [0.0395, 0.11], [0.0375, 0.11], [0.0295, 0.01], [0, 0.01]].map(p => new THREE.Vector2(...p)), 48), gm)
