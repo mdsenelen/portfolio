@@ -120,96 +120,157 @@ body {
   animation: hint-out 1s ease 9s forwards;
 }
 
-/* phones and portrait screens: everything clickable in the room, as a plain list */
-.room__menu,
+/* phones and portrait screens: three lines that open a full-page menu */
+.room__menu-toggle,
 .room__hint-phone {
   display: none;
 }
 
+/* --u is one phone pixel. Chrome's "Desktop site" lays a phone out 980px wide and shrinks it,
+   so there the menu is sized from the screen's width instead (see the media query below). */
+.room__menu-toggle,
 .room__menu {
-  position: fixed;
-  top: calc(12px + env(safe-area-inset-top));
-  right: 12px;
-  z-index: 13;
+  --u: 1px;
 }
 
 .room__menu-toggle {
-  display: grid;
+  position: fixed;
+  top: calc(10 * var(--u) + env(safe-area-inset-top));
+  right: calc(10 * var(--u));
+  z-index: 13;
   place-content: center;
-  gap: 5px;
-  width: 48px;
-  height: 48px;
-  margin-left: auto;
+  gap: calc(8 * var(--u));
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
   padding: 0;
-  border: 1px solid rgba(42, 30, 51, 0.14);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  border: 0;
+  border-radius: calc(12 * var(--u));
+  background: transparent;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .room__menu-toggle span {
-  width: 20px;
-  height: 2px;
-  border-radius: 1px;
-  background: #4a3560;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  width: calc(38 * var(--u));
+  height: calc(3.5 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background: #fff6e2;
+  /* keeps the lines visible on the bright daytime wall */
+  box-shadow: 0 0 calc(5 * var(--u)) rgba(24, 14, 52, 0.75);
 }
 
-.room__menu-toggle[aria-expanded='true'] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-.room__menu-toggle[aria-expanded='true'] span:nth-child(2) { opacity: 0; }
-.room__menu-toggle[aria-expanded='true'] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+.room__menu-toggle:active { opacity: 0.6; }
 
-.room__menu-list {
-  width: 220px;
-  max-height: calc(100dvh - 90px);
-  margin: 10px 0 0;
-  padding: 8px;
+.room__menu {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   overflow-y: auto;
-  border-radius: 18px;
-  background: #fbf7ef;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  overscroll-behavior: contain;
+  border: 0;
+  background: #1c1442;
+  color: #fff6e2;
+}
+
+.room__menu[open] {
+  animation: menu-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes menu-in {
+  from { opacity: 0; }
+}
+
+.room__menu-close {
+  display: grid;
+}
+
+.room__menu-close span {
+  grid-area: 1 / 1;
+  box-shadow: none;
+}
+
+.room__menu-close span:first-child { transform: rotate(45deg); }
+.room__menu-close span:last-child { transform: rotate(-45deg); }
+
+.room__menu-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(16 * var(--u));
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: calc(92 * var(--u) + env(safe-area-inset-top)) calc(28 * var(--u)) calc(28 * var(--u) + env(safe-area-inset-bottom));
+}
+
+.room__menu-main,
+.room__menu-contact {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.room__menu-divider {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(74, 53, 96, 0.2);
-}
-
-.room__menu-list a,
-.room__menu-list button {
-  display: flex;
+.room__menu-page a,
+.room__menu-page button {
+  display: inline-flex;
   align-items: center;
-  width: 100%;
-  min-height: 46px;
-  padding: 0 14px;
+  padding: 0;
   border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: #4a3560;
-  font: 600 17px/1.2 ui-sans-serif, system-ui, sans-serif;
+  background: none;
+  color: inherit;
   text-align: left;
-  text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.room__menu-list a:active,
-.room__menu-list button:active {
-  background: rgba(74, 53, 96, 0.12);
+.room__menu-main a,
+.room__menu-main button {
+  min-height: calc(74 * var(--u));
+  font: 700 calc(56 * var(--u)) / 1.1 Caveat, 'Bradley Hand', cursive;
+  text-decoration: none;
+}
+
+.room__menu-contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(4 * var(--u)) calc(20 * var(--u));
+  padding-top: calc(20 * var(--u));
+  border-top: calc(1 * var(--u)) solid rgba(255, 246, 226, 0.28);
+}
+
+.room__menu-contact a {
+  min-height: calc(52 * var(--u));
+  font: 500 calc(22 * var(--u)) / 1.2 ui-sans-serif, system-ui, sans-serif;
+  text-decoration-thickness: calc(1.5 * var(--u));
+  text-underline-offset: calc(6 * var(--u));
+}
+
+.room__menu-page a:active,
+.room__menu-page button:active {
+  color: #ffd166;
+}
+
+.room__menu :focus-visible,
+.room__menu-toggle:focus-visible {
+  outline: calc(2 * var(--u)) solid #ffd166;
+  outline-offset: calc(3 * var(--u));
 }
 
 @media (max-width: 640px), (max-aspect-ratio: 1/1) {
-  .room__menu { display: block; }
+  .room__menu-toggle { display: grid; }
   .room__hint { width: max-content; max-width: calc(100vw - 32px); text-align: center; }
   .room__hint-wide { display: none; }
   .room__hint-phone { display: inline; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .room__menu-toggle span { transition: none; }
+/* a phone in "Desktop site" mode: wide like a tablet but as tall and narrow as a phone */
+@media (min-width: 641px) and (max-aspect-ratio: 7/10) {
+  .room__menu-toggle,
+  .room__menu { --u: calc(100vw / 412); }
 }
 
 /* shown while the camera is zoomed onto the board or the projects box (touch) */
@@ -432,7 +493,10 @@ body {
 
 /* leave the corner to the menu button */
 @media (max-width: 640px), (max-aspect-ratio: 1/1) {
-  .room__music-player { top: calc(72px + env(safe-area-inset-top)); }
+  .room__music-player { top: calc(80px + env(safe-area-inset-top)); }
+}
+@media (min-width: 641px) and (max-aspect-ratio: 7/10) {
+  .room__music-player { top: calc(80 * 100vw / 412); }
 }
 
 .room__music-screen {

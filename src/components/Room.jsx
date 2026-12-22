@@ -37,13 +37,15 @@ export default function Room() {
     audioRef.current?.play().catch(() => undefined)
   }
   const menuItems = [
-    { label: 'Desktop & projects', onSelect: openDesktop },
+    { label: 'Projects', onSelect: openDesktop },
     { label: 'Music', onSelect: tracks.length > 0 ? playMusic : null },
     { label: 'Medium', href: profile.mediumHref },
+    { label: 'Lights on / off', onSelect: () => roomRef.current?.toggleNight() },
+  ]
+  const menuContact = [
     { label: 'Resume', href: profile.resumeHref },
     { label: 'Email', href: profile.email && `mailto:${profile.email}` },
-    { label: 'Lights on / off', onSelect: () => roomRef.current?.toggleNight() },
-    { label: 'GitHub', href: hrefOf('GitHub'), divider: true },
+    { label: 'GitHub', href: hrefOf('GitHub') },
     { label: 'LinkedIn', href: hrefOf('LinkedIn') },
   ]
 
@@ -152,7 +154,7 @@ export default function Room() {
           <span className="room__hint-phone">tap the laptop, guitar or notes</span>
         </p>
       )}
-      <RoomMenu items={menuItems} onOpen={() => setTouched(true)} />
+      <RoomMenu items={menuItems} contact={menuContact} onOpen={() => setTouched(true)} />
       {zoomed && (
         <button type="button" className="room__back" onClick={() => roomRef.current?.unfocus()}>
           ← back to room
