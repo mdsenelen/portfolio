@@ -40,11 +40,11 @@ export default function Room() {
     { label: 'Desktop & projects', onSelect: openDesktop },
     { label: 'Music', onSelect: tracks.length > 0 ? playMusic : null },
     { label: 'Medium', href: profile.mediumHref },
-    { label: 'GitHub', href: hrefOf('GitHub') },
-    { label: 'LinkedIn', href: hrefOf('LinkedIn') },
     { label: 'Resume', href: profile.resumeHref },
     { label: 'Email', href: profile.email && `mailto:${profile.email}` },
     { label: 'Lights on / off', onSelect: () => roomRef.current?.toggleNight() },
+    { label: 'GitHub', href: hrefOf('GitHub'), divider: true },
+    { label: 'LinkedIn', href: hrefOf('LinkedIn') },
   ]
 
   useEffect(() => {

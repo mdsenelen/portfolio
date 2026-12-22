@@ -44,8 +44,8 @@ export default function RoomMenu({ items, onOpen }) {
       </button>
       {open && (
         <ul className="room__menu-list">
-          {items.filter((item) => item.href || item.onSelect).map(({ label, href, onSelect }) => (
-            <li key={label}>
+          {items.filter((item) => item.href || item.onSelect).map(({ label, href, onSelect, divider }) => (
+            <li key={label} className={divider ? 'room__menu-divider' : undefined}>
               {href ? (
                 <a
                   href={href}

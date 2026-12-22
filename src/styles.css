@@ -173,6 +173,12 @@ body {
   list-style: none;
 }
 
+.room__menu-divider {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(74, 53, 96, 0.2);
+}
+
 .room__menu-list a,
 .room__menu-list button {
   display: flex;
