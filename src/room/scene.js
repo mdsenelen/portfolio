@@ -655,8 +655,7 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     portraitLayout = portrait
     if (portrait && focused) setFocus(null)
     const board = scene.getObjectByName('cork_board')
-    board.position.set(portrait ? -0.02 : -1.2, portrait ? 2.1 : 1.38, -0.445)
-    board.scale.setScalar(portrait ? 1.75 : 1.2)
+    board.position.set(portrait ? -0.02 : -1.2, portrait ? 2.05 : 1.38, -0.445)
     board.updateWorldMatrix(true, true)
     couch.visible = !portrait
     guitar.position.x = portrait ? 0.74 : 0.78
