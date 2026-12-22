@@ -1055,6 +1055,28 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.win__period {
+  flex: none;
+}
+
+.win__org {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #8a6a9a;
+}
+
+.win__points {
+  margin: 8px 0 10px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #4a3f38;
+}
+
+.win__points li + li {
+  margin-top: 4px;
+}
+
 .win__meta {
   display: flex;
   justify-content: space-between;

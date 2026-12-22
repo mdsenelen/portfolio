@@ -6,7 +6,7 @@ An interactive portfolio presented as a full-screen 3D room. Visitors can open a
 
 - **Interactive 3D room:** Built with Three.js. The laptop opens the desktop view, the project box opens selected projects, the notebooks link to Medium, and the light switch toggles day/night lighting.
 - **Selected projects:** The project box opens a centered, scrollable dialog with Melodia and OpsLens. Repository descriptions and language breakdowns are fetched from GitHub’s public API; local content provides fallbacks and additional technology details.
-- **Desktop view:** Desktop icons open movable windows for the project timeline, profile/skills, GitHub, LinkedIn, email, and resume.
+- **Desktop view:** Desktop icons open movable windows for the project timeline, work experience, profile/skills, GitHub, LinkedIn, email, and resume.
 - **Music mini-player:** Clicking the guitar opens an iPod-style player for the tracks listed in `src/content.js` (audio files in `public/audio`). Each track is labelled as an original or a cover. The mp3 is only downloaded after the guitar is clicked.
 - **Room links:** The sticky notes link to LinkedIn, GitHub, and the resume. The framed portrait links to Instagram.
 - **Phone layout:** Portrait screens get their own arrangement of the room, with the clickable objects closer together, plus a menu button that lists every link and action.

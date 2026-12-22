@@ -10,7 +10,9 @@ const hrefOf = (profile, label) => profile.links.find((l) => l.label === label)?
 
 const ICONS = [
   { id: 'projects', label: 'Projects', glyph: '📁' },
+  { id: 'experience', label: 'Experience', glyph: '🧑‍💻' },
   { id: 'readme', label: 'README.txt', glyph: '📝' },
+  { id: 'resume', label: 'Resume', glyph: '📄' },
   { id: 'github', label: 'GitHub', glyph: '🐙' },
   { id: 'linkedin', label: 'LinkedIn', glyph: '💼' },
   { id: 'mail', label: 'Mail', glyph: '✉️' },
@@ -21,7 +23,9 @@ const SHEET_QUERY = '(max-width: 640px)'
 
 const TITLES = {
   projects: 'Projects',
+  experience: 'Experience',
   readme: 'README.txt',
+  resume: 'Resume',
   github: 'GitHub',
   linkedin: 'LinkedIn',
   mail: 'Mail',
@@ -42,7 +46,7 @@ function Clock() {
   )
 }
 
-function WindowBody({ id, profile, about, skills, projects }) {
+function WindowBody({ id, profile, about, skills, projects, experience }) {
   if (id === 'projects') {
     return (
       <ul className="win__projects">
@@ -63,6 +67,36 @@ function WindowBody({ id, profile, about, skills, projects }) {
           </li>
         ))}
       </ul>
+    )
+  }
+  if (id === 'experience') {
+    return (
+      <ul className="win__projects">
+        {experience.filter((job) => job.kind === 'role').map((job) => (
+          <li key={job.id} className="win__project">
+            <div className="win__project-head">
+              <strong>{job.title}</strong>
+              <span className="win__year win__period">{job.period}</span>
+            </div>
+            <div className="win__org">{job.org}</div>
+            <ul className="win__points">
+              {job.points.map((point) => <li key={point}>{point}</li>)}
+            </ul>
+            <div className="win__meta">
+              <span className="win__tech">{job.tech.join(' · ')}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  if (id === 'resume') {
+    return (
+      <div className="win__link">
+        <p>My CV, one page (PDF)</p>
+        <a className="win__big" href={profile.resumeHref} target="_blank" rel="noreferrer">open resume ↗</a>
+        <a className="win__alt" href={profile.resumeHref} download>download</a>
+      </div>
     )
   }
   if (id === 'readme') {
@@ -111,7 +145,7 @@ const IRIDESCENCE = {
   night: { color: '#7c6bc9', brightness: 0.62, saturation: 0.8, contrast: 0.85 },
 }
 
-export default function Desktop({ profile, about, skills, projects, lookId, onLook, onClose }) {
+export default function Desktop({ profile, about, skills, projects, experience, lookId, onLook, onClose }) {
   const [wins, setWins] = useState([])
   const topRef = useRef(20)
   const dragRef = useRef(null)
@@ -214,7 +248,7 @@ export default function Desktop({ profile, about, skills, projects, lookId, onLo
             >✕</button>
           </div>
           <div className="window__body">
-            <WindowBody id={w.id} profile={profile} about={about} skills={skills} projects={projects} />
+            <WindowBody id={w.id} profile={profile} about={about} skills={skills} projects={projects} experience={experience} />
           </div>
         </div>
       ))}

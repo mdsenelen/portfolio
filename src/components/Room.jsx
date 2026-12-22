@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoom } from '../room/scene.js'
-import { about, githubProjects, profile, projects, skills, tracks } from '../content.js'
+import { about, experience, githubProjects, profile, projects, skills, tracks } from '../content.js'
 import Desktop from './Desktop.jsx'
 import MusicPlayer from './MusicPlayer.jsx'
 import LanternRays from './LanternRays.jsx'
@@ -220,6 +220,7 @@ export default function Room() {
           about={about}
           skills={skills}
           projects={projects}
+          experience={experience}
           lookId={deskLook}
           onLook={chooseDeskLook}
           onClose={() => setDesktopOpen(false)}
