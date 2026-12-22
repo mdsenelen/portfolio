@@ -16,6 +16,7 @@ uniform float rays;
 uniform float intensity;
 uniform vec3 tint;
 uniform bool light;
+uniform float ambient;
 uniform vec4 waves[${MAX_WAVES}];
 uniform int waveCount;
 
@@ -93,7 +94,15 @@ void main() {
     pulse += strength * attenuation * bell((t - .08) * 8.) * smoothstep(-.06,.04,t);
   }
   vec2 p = ((point - source - bend) * rotation) / scale;
+  // ambient: on its own the column only shimmers at the very top, so the whole beam leans a little,
+  // soft shafts slide across it and its brightness breathes; tint offsets the two lanterns
+  float at = time * 1.5 + tint.r * 9.;
+  float fall = max(p.y, 0.);
+  p.x += ambient * fall * (.16 * sin(at * .8) + .08 * sin(at * .47 + 2.));
   float beam = illumination(p, aperture(p));
+  float across = p.x / (.12 + .3 * fall);
+  float shafts = .6 * sin(across * 5. + at * 1.1) + .4 * sin(across * 8.3 - at * .8 + 1.3);
+  beam *= 1. + ambient * (.32 * shafts * smoothstep(.04, .25, fall) + .12 * sin(at * .9));
   float energy = beam * opening(p.y) * intensity * (1. + .39 * pulse);
   float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5;
   float y = max(0., p.y);
@@ -288,6 +297,7 @@ export default function ParticleRays({
   intro = true,
   introDuration = 1.6,
   lightMode = false,
+  ambient = false, // the beam itself moves gently, also under prefers-reduced-motion
   className = '',
   style
 }) {
@@ -312,7 +322,8 @@ export default function ParticleRays({
     rippleSpeed,
     intro,
     introDuration,
-    lightMode
+    lightMode,
+    ambient
   };
   const current = useRef(settings);
 
@@ -334,6 +345,7 @@ export default function ParticleRays({
       return;
     }
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const still = () => motion.matches && !current.current.ambient;
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, active: false, strength: 0 };
     const rotation = new Float32Array(4);
     const waves = new Float32Array(MAX_WAVES * 4);
@@ -381,7 +393,7 @@ export default function ParticleRays({
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       const hovering = pointer.active && s.sparkle > 0 && s.hoverRadius > 0;
-      if (motion.matches) {
+      if (still()) {
         reveal = 1;
         waveCount = 0;
         pointer.strength = 0;
@@ -417,6 +429,7 @@ export default function ParticleRays({
         gl.uniform1f(u.intensity, Math.max(0, s.intensity));
         gl.uniform3fv(u.tint, s.color);
         gl.uniform1i(u.light, Number(s.lightMode));
+        gl.uniform1f(u.ambient, Number(s.ambient));
         gl.uniform1i(u.waveCount, waveCount);
         if (waveCount) gl.uniform4fv(u.waves, waves);
       };
@@ -440,7 +453,7 @@ export default function ParticleRays({
         );
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(100000, Math.floor(s.particleCount)));
       }
-      if (!motion.matches && (s.speed > 0 || reveal < 1 || waveCount || hovering || pointer.strength > 0.001)) {
+      if (!still() && (s.speed > 0 || reveal < 1 || waveCount || hovering || pointer.strength > 0.001)) {
         raf = requestAnimationFrame(frame);
       }
     };

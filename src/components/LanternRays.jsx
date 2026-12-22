@@ -71,7 +71,8 @@ export default function LanternRays({ apiRef }) {
   useEffect(() => {
     const canvas = sparkRef.current
     const g = canvas.getContext('2d')
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    // reduced motion slows the sparkles down instead of freezing them
+    const pace = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.6 : 1
     const beams = tints.map(() => Array.from({ length: PER_LANTERN }, () => spawn(true)))
     let raf = 0, last = performance.now(), t = 0
     const fit = () => {
@@ -83,27 +84,25 @@ export default function LanternRays({ apiRef }) {
     addEventListener('resize', fit)
     const frame = (now) => {
       raf = requestAnimationFrame(frame)
-      const dt = Math.min(0.05, (now - last) / 1000); last = now
+      const dt = Math.min(0.05, (now - last) / 1000) * pace; last = now
       const { on, spots } = stateRef.current
       g.clearRect(0, 0, innerWidth, innerHeight)
       if (on <= 0.01 || !spots.length) return
-      if (!reduce) t += dt
+      t += dt
       const beamH = innerHeight * 0.6, beamW = Math.min(720, innerWidth * 0.72) * 0.3
       beams.forEach((sparks, i) => {
         const s = spots[i]
         if (!s) return
         sparks.forEach((p, k) => {
-          if (!reduce) {
-            p.v += p.fall * dt
-            if (p.v > 1) sparks[k] = p = spawn(false)
-          }
+          p.v += p.fall * dt
+          if (p.v > 1) sparks[k] = p = spawn(false)
           const spread = 0.25 + p.v // the cone opens as the light falls
           const x = s.x + (p.u * spread + Math.sin(t * p.sway + p.phase) * 0.06) * beamW
           const y = s.y + p.v * beamH
           // twinkle: mostly dim, with short bright flashes; fades in at the lantern and out at the floor
           const tw = Math.pow(0.5 + 0.5 * Math.sin(t * p.rate * 2 + p.phase), 6)
           const edge = Math.min(1, p.v / 0.08) * (1 - Math.max(0, (p.v - 0.7) / 0.3))
-          const a = (reduce ? 0.35 : 0.08 + 0.47 * tw) * edge * SPARK_ALPHA
+          const a = (0.08 + 0.47 * tw) * edge * SPARK_ALPHA
           if (a > 0.02) drawSparkle(g, x, y, p.size * (0.7 + 0.3 * tw), p.color, a)
         })
       })
@@ -128,6 +127,7 @@ export default function LanternRays({ apiRef }) {
             sparkle={0}
             rippleStrength={0}
             introDuration={2.2}
+            ambient
           />
         </div>
       ))}

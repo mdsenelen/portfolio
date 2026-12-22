@@ -424,7 +424,7 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
       const edge = tone(M(0xffffff, { roughness: 0.85, name: 'sticky_edge_' + label }), key)
       n.material = [edge, edge, edge, edge, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, name: 'sticky_' + label }), edge]
       redrawOnLook.push(tex)
-      n.rotation.z = r; n.userData = { url, r, h: 0, label, focus: 'board' }; stickies.push(n)
+      n.rotation.z = r; n.userData = { url, r, h: 0, x, size: 1, label, focus: 'board' }; stickies.push(n)
     })
     const bench = new THREE.Group(); bench.name = 'green_bench'; bench.position.set(-1.42, 0, -0.27); scene.add(bench)
     mesh(box(0.6, 0.28, 0.32), wallTone(M(0xffffff, { roughness: 0.55, name: 'bench_body' }), 1), 'bench_body', bench, 0, 0.14, 0)
@@ -651,14 +651,20 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     return null
   }
   // phones and other portrait screens get their own arrangement: the wide room would have to shrink
-  // into a thin strip, so the board goes above the window, the guitar and lanterns move in, and the couch leaves
+  // into a thin strip, so the board hangs beside the window above the laptop, the guitar and lanterns move in, and the couch leaves
   let portraitLayout = null
   function arrange(portrait) {
     if (portraitLayout === portrait) return
     portraitLayout = portrait
     if (portrait && focused) setFocus(null)
     const board = scene.getObjectByName('cork_board')
-    board.position.set(portrait ? -0.02 : -1.2, portrait ? 2.05 : 1.38, -0.445)
+    board.position.set(portrait ? -0.735 : -1.2, portrait ? 1.52 : 1.38, -0.445)
+    board.scale.setScalar(portrait ? 0.94 : 1.2)
+    // the smaller board keeps notes big enough for a finger
+    stickies.forEach((n) => {
+      n.userData.size = portrait ? 1.3 : 1
+      n.position.x = n.userData.x * (portrait ? 1.22 : 1)
+    })
     board.updateWorldMatrix(true, true)
     couch.visible = !portrait
     guitar.position.x = portrait ? 0.74 : 0.78
@@ -729,7 +735,9 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
   function tick() {
     if (disposed) return
     rafId = requestAnimationFrame(tick)
-    const t = reduce ? 0 : clock.getElapsedTime()
+    // reduced motion (Android battery saver can switch it on too) stops the camera and the swaying lanterns;
+    // the typing on the laptop and the steam are small and stay in place, so they keep running on `now`
+    const now = clock.getElapsedTime(), t = reduce ? 0 : now
     // ease the day/night factor
     nightK += ((night ? 1 : 0) - nightK) * 0.06
     if (Math.abs((night ? 1 : 0) - nightK) < 0.002) nightK = night ? 1 : 0
@@ -767,12 +775,12 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     switchNub.position.y = L(0.02, -0.02)
     lanterns.forEach(l => { l.pivot.rotation.z = Math.sin(t * 0.6 + l.ph) * 0.035 * l.sway; l.pivot.rotation.x = Math.cos(t * 0.45 + l.ph) * 0.02 * l.sway })
     steam.forEach(s => {
-      const u = (t * 0.16 + s.userData.p) % 1
-      s.position.set(Math.sin(t * 0.9 + s.userData.ph + u * 5) * 0.012 * u * 3, 0.06 + u * 0.26, 0)
+      const u = (now * 0.16 + s.userData.p) % 1
+      s.position.set(Math.sin(now * 0.9 + s.userData.ph + u * 5) * 0.012 * u * 3, 0.06 + u * 0.26, 0)
       s.scale.setScalar(0.025 + u * 0.085); s.material.opacity = Math.sin(Math.PI * u) * 0.3
     })
-    if (t - lastScr > 0.08) { lastScr = t; drawScreen(t) }
-    stickies.forEach(n => { const u = n.userData; u.h += ((n === hovered && n.userData.url ? 1 : 0) - u.h) * 0.18; if (u.group) { u.group.scale.setScalar(1 + u.h * 0.04); return } n.position.z = 0.024 + u.h * 0.035; n.scale.setScalar(1 + u.h * 0.03); n.rotation.z = u.r * (1 - u.h) })
+    if (now - lastScr > 0.08) { lastScr = now; drawScreen(now) }
+    stickies.forEach(n => { const u = n.userData; u.h += ((n === hovered && n.userData.url ? 1 : 0) - u.h) * 0.18; if (u.group) { u.group.scale.setScalar(1 + u.h * 0.04); return } n.position.z = 0.024 + u.h * 0.035; n.scale.setScalar(u.size * (1 + u.h * 0.03)); n.rotation.z = u.r * (1 - u.h) })
     const lapHov = laptopHover ? 1 : 0
     laptopHoverK += (lapHov - laptopHoverK) * 0.12
     laptop.scale.setScalar(LAPTOP_SCALE * (1 + laptopHoverK * 0.008))
