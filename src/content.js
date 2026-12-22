@@ -92,17 +92,17 @@ export const experience = [
     org: 'BONFRY, Berlin',
     period: 'Nov 2025 – Mar 2026',
     points: [
-      'Built serverless AWS Lambda workflows in Node.js and TypeScript with input validation, structured logging and Slack alerting, so failures surfaced right away.',
-      'Sole frontend engineer in a small autonomous team: built Salesforce LWC features end to end, from scoping with stakeholders to release.',
+      'Built serverless AWS Lambda workflows in Node.js with input validation, structured logging and Slack alerting, so failures surfaced right away.',
+      'Sole frontend engineer in a small autonomous team: built the product frontend from scratch in Salesforce LWC and JavaScript, from scoping with stakeholders to release.',
       'Wrote Jest and React Testing Library tests and took part in code reviews and CI/CD in a Scrum team.',
     ],
-    tech: ['TypeScript', 'Node.js', 'AWS Lambda', 'Salesforce LWC', 'Jest'],
+    tech: ['Salesforce LWC', 'JavaScript', 'Node.js', 'AWS Lambda', 'Jest'],
   },
   {
     id: 'continuous',
     kind: 'role',
     title: 'Frontend Developer',
-    org: 'Continuous Software, Dublin',
+    org: 'Continuous Software, Dublin, Ireland (remote)',
     period: 'Oct 2022 – Sept 2024',
     points: [
       'Shipped React, Next.js and TypeScript features for Aangine, an enterprise portfolio planning platform.',
