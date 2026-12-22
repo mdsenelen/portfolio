@@ -298,12 +298,15 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
   // lifted a hair: a base level with the desk top flickers (z-fighting) under the lanterns
   const glassG = new THREE.Group(); glassG.name = 'water_glass'; glassG.position.set(0.02, TOP + 0.002, 0.3); glassG.scale.setScalar(1.4); scene.add(glassG)
   {
-    const gm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0, envMapIntensity: 0.5, side: THREE.DoubleSide, depthWrite: false, name: 'glass' })
-    const gl = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.031, 0], [0.0395, 0.11], [0.0375, 0.11], [0.0295, 0.01], [0, 0.01]].map(p => new THREE.Vector2(...p)), 48), gm)
-    const rimM = new THREE.Mesh(new THREE.TorusGeometry(0.0385, 0.0009, 6, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false })); rimM.rotation.x = Math.PI / 2; rimM.position.y = 0.11; rimM.name = 'glass_rim'; glassG.add(rimM)
-    gl.name = 'glass_body'; gl.renderOrder = 2; glassG.add(gl)
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0355, 0.0298, 0.085, 40), new THREE.MeshPhysicalMaterial({ color: 0x6cc3ff, transparent: true, opacity: 0.6, roughness: 0.05, depthWrite: false, name: 'water' }))
-    w.name = 'water'; w.position.y = 0.0525; w.renderOrder = 1; glassG.add(w)
+    // one open wall and water down to the base: stacked see-through discs at the bottom showed up as
+    // an empty strip with stray glints under the lanterns
+    const gm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.3, metalness: 0, envMapIntensity: 0.5, side: THREE.DoubleSide, depthWrite: false, name: 'glass' })
+    const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.0395, 0.031, 0.11, 48, 1, true), gm)
+    gl.name = 'glass_body'; gl.position.y = 0.055; gl.renderOrder = 2; glassG.add(gl)
+    const rimM = new THREE.Mesh(new THREE.TorusGeometry(0.0393, 0.0009, 6, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }))
+    rimM.rotation.x = Math.PI / 2; rimM.position.y = 0.11; rimM.name = 'glass_rim'; glassG.add(rimM)
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0378, 0.0308, 0.094, 48), new THREE.MeshPhysicalMaterial({ color: 0x6cc3ff, transparent: true, opacity: 0.6, roughness: 0.3, depthWrite: false, name: 'water' }))
+    w.name = 'water'; w.position.y = 0.048; w.renderOrder = 1; glassG.add(w)
   }
   /* ---------- Ibanez-style acoustic guitar ---------- */
   function makeGuitar() {
