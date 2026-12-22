@@ -117,7 +117,7 @@ body {
   color: #4a3560;
   pointer-events: none;
   z-index: 5;
-  animation: hint-out 1s ease 9s forwards;
+  animation: hint-out 0.6s ease 5s forwards;
 }
 
 /* phones and portrait screens: a small exit button that opens a full-page menu */
@@ -1270,10 +1270,14 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .room__hint,
   .window,
   .room__projects-dialog {
     animation: none;
+  }
+
+  /* no fade, but the hint still has to leave */
+  .room__hint {
+    animation-duration: 1ms;
   }
 
   .desk-file__icon,
