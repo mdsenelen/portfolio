@@ -13,7 +13,7 @@ export const profile = {
     { label: 'GitHub', href: 'https://github.com/mdsenelen' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mdenizsenelen' },
   ],
-  resumeHref: '/resume.pdf',
+  resumeHref: '/Merve-Deniz-Senelen_CV.pdf',
   portfolioHref: 'https://merve-deniz-senelen-portfolio.vercel.app',
 };
 

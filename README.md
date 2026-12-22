@@ -53,7 +53,7 @@ src/
     scene.js              Three.js room geometry and interactions
   styles.css              Room, dialog, player, and desktop styles
 public/
-  resume.pdf              Resume download
+  Merve-Deniz-Senelen_CV.pdf  Resume download (/resume.pdf redirects here, see vercel.json)
   PXL_20260906_170423277.jpg  Portrait used in the Instagram photo frame
 ```
 
