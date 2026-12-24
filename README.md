@@ -60,7 +60,7 @@ public/
 
 ## Updating Portfolio Content
 
-Edit `src/content.js` to update the profile, social URLs, skills, experience, or project timeline. The `projects` array supplies the five entries shown in the desktop Projects window, in the order they are listed. `githubProjects` supplies the project box dialog and its selected projects.
+Edit `src/content.js` to update the profile, social URLs, skills, experience, or project timeline. The `projects` array supplies the entries shown in the desktop Projects window, in the order they are listed. `githubProjects` supplies the project box dialog and its selected projects.
 
 Room interactions and object placement live in `src/room/scene.js`; React overlays and external media controls live in `src/components/Room.jsx`. Replace the portrait or noticeboard image in `public/` and update its path in the scene code if the filename changes.
 

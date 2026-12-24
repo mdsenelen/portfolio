@@ -24,16 +24,6 @@ export const tracks = [
 
 export const githubProjects = [
   {
-    id: 'url-inspector-main',
-    name: 'URL Inspector',
-    href: 'https://github.com/mdsenelen/url-inspector-main',
-    bookHref: 'https://github.com/mdsenelen/url-inspector-main',
-    description: 'Takes a website URL as input, crawls it and displays information.',
-    language: 'TypeScript',
-    technologies: ['TypeScript'],
-    cardOnHover: false,
-  },
-  {
     id: 'melody-generator-ai',
     name: 'Melodia',
     href: 'https://github.com/mdsenelen/melody-generator-ai',
@@ -54,6 +44,26 @@ export const githubProjects = [
     language: 'TypeScript',
     technologies: ['Next.js 16', 'React 19', 'Fastify 5', 'TypeScript', 'Zod', 'PostgreSQL', 'uPlot'],
     cardOnHover: true,
+  },
+  {
+    id: 'ai-diff-review',
+    name: 'AI Diff Checker',
+    href: 'https://github.com/mdsenelen/ai-diff-review',
+    bookHref: 'https://github.com/mdsenelen/ai-diff-review',
+    description: 'Reviews code changes and lists possible problems, each with its file, line and severity.',
+    language: 'TypeScript',
+    technologies: ['Node.js', 'TypeScript', 'Fastify 5', 'Zod', 'Gemini API'],
+    cardOnHover: false,
+  },
+  {
+    id: 'url-inspector-main',
+    name: 'URL Inspector',
+    href: 'https://github.com/mdsenelen/url-inspector-main',
+    bookHref: 'https://github.com/mdsenelen/url-inspector-main',
+    description: 'Checks a web page and shows its headings, HTML version, and internal, external and broken links.',
+    language: 'TypeScript',
+    technologies: ['React 19', 'TypeScript', 'Tailwind CSS', 'Go', 'MySQL'],
+    cardOnHover: false,
   },
 ];
 
@@ -174,12 +184,24 @@ export const projects = [
     ],
   },
   {
+    id: 'ai-diff-review',
+    title: 'AI Diff Checker',
+    after: 'bonfry',
+    year: '2026',
+    summary:
+      'Reviews code changes automatically: send it a diff and get back a list of possible problems, each with its file, line and severity. It uses either fixed rules, for things like passwords left in the code, or Google Gemini, and sends the results live.',
+    tech: ['TypeScript', 'Node.js', 'Fastify', 'Zod', 'Gemini API', 'SSE'],
+    repo: 'https://github.com/mdsenelen/ai-diff-review',
+    live: '',
+  },
+  {
     id: 'url-inspector',
     title: 'URL Inspector',
     after: 'continuous',
     year: '2025',
-    summary: 'Takes a website URL, crawls it and displays what it finds.',
-    tech: ['React', 'TypeScript', 'Go', 'MySQL'],
+    summary:
+      'Checks a web page for you: enter its address and see its title, HTML version, how many headings it has, and its internal, external and broken links. Checks run in the background and can be stopped, resumed or run again, and every user has their own history.',
+    tech: ['React', 'TypeScript', 'Tailwind CSS', 'Go', 'MySQL'],
     repo: 'https://github.com/mdsenelen/url-inspector-main',
     live: '',
     shots: [
