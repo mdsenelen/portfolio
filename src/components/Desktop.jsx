@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Dock from './reactbits/Dock.jsx'
 import DesktopSky from './DesktopSky.jsx'
-import DesktopFiles from './DesktopFiles.jsx'
+import ProjectShots from './ProjectShots.jsx'
 import LookPicker from './LookPicker.jsx'
 import Iridescence from './reactbits/Iridescence.jsx'
 import { lookById } from '../looks.js'
@@ -57,6 +57,7 @@ function WindowBody({ id, profile, about, skills, projects, experience }) {
               <span className="win__year">{p.year}</span>
             </div>
             <p>{p.summary}</p>
+            {p.shots && <ProjectShots title={p.title} shots={p.shots} />}
             <div className="win__meta">
               <span className="win__tech">{p.tech.join(' · ')}</span>
               <span className="win__links">
@@ -166,7 +167,10 @@ export default function Desktop({ profile, about, skills, projects, experience, 
       }
       topRef.current += 1
       const n = ws.length
-      return [...ws, { id, x: 150 + n * 32, y: 88 + n * 28, z: topRef.current }]
+      // the wide Projects window (see .window--projects) must not run off a narrower screen
+      const width = id === 'projects' ? 720 : 440
+      const x = Math.max(12, Math.min(150 + n * 32, window.innerWidth - width - 12))
+      return [...ws, { id, x, y: 88 + n * 28, z: topRef.current }]
     })
   }
 
@@ -198,7 +202,6 @@ export default function Desktop({ profile, about, skills, projects, experience, 
         <Iridescence {...(IRIDESCENCE[look.id] || IRIDESCENCE.sky)} speed={0.35} scale={1.3} detail={7} amplitude={0.06} stir={0.35} sheen={0.25} />
       </div>
       <DesktopSky hostRef={deskRef} palette={look.palette} />
-      <DesktopFiles projects={projects} onOpen={() => open('projects')} />
       <LookPicker value={look.id} onChange={onLook} className="look-picker--desktop" />
       <header className="desktop__bar">
         <button type="button" className="desktop__brand" onClick={onClose} aria-label={`${profile.name}, back to room`}>⌂ {profile.name}</button>
@@ -224,7 +227,7 @@ export default function Desktop({ profile, about, skills, projects, experience, 
       {wins.map((w) => (
         <div
           key={w.id}
-          className="window"
+          className={`window window--${w.id}`}
           style={{ left: w.x, top: w.y, zIndex: w.z }}
           onPointerDown={() => raise(w.id)}
         >

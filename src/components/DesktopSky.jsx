@@ -11,7 +11,7 @@ const LIFE = 900 // ms a dust cell takes to fade
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
 
 // Outside events (windows, dock, menu bar) keep their own clicks.
-const IGNORE = '.window, .dock, .desktop__bar, .desk-file, .look-picker, button, a'
+const IGNORE = '.window, .dock, .desktop__bar, .look-picker, button, a'
 
 // palette: { dust: 'r, g, b', light: 'r, g, b', dustAlpha, lightAlpha } from the chosen look
 export default function DesktopSky({ hostRef, palette }) {

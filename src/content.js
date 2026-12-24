@@ -147,6 +147,13 @@ export const projects = [
     tech: ['Next.js', 'TypeScript', 'Fastify', 'PostgreSQL', 'Zod', 'SSE', 'Playwright'],
     repo: 'https://github.com/mdsenelen/opslens',
     live: 'https://opslens-sigma.vercel.app',
+    // files in public/projects: <file>.webp and <file>-small.webp
+    shots: [
+      { file: 'opslens-fleet', label: 'Fleet' },
+      { file: 'opslens-alerts', label: 'Alerts' },
+      { file: 'opslens-deployments', label: 'Deployments' },
+      { file: 'opslens-how-it-works', label: 'How it works' },
+    ],
   },
   {
     id: 'melodia',
@@ -158,6 +165,13 @@ export const projects = [
     tech: ['Next.js', 'TypeScript', 'FastAPI', 'PyTorch'],
     repo: 'https://github.com/mdsenelen/melody-generator-ai',
     live: 'https://melody-generator-ai.vercel.app',
+    shots: [
+      { file: 'melodia-home', label: 'Home' },
+      { file: 'melodia-analyse', label: 'Analyse' },
+      { file: 'melodia-progressions', label: 'Progressions' },
+      { file: 'melodia-compose', label: 'Compose' },
+      { file: 'melodia-variants', label: 'Variants' },
+    ],
   },
   {
     id: 'url-inspector',
