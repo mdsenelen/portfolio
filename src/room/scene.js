@@ -168,7 +168,19 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
 
   /* ---------- MacBook Pro (M1) ---------- */
   const screenCv = document.createElement('canvas'); screenCv.width = 1024; screenCv.height = 640
-  const screenTex = new THREE.CanvasTexture(screenCv); screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = aniso
+  // The typing redraws the screen many times a second. Some phone GPUs draw a frame before they have finished
+  // building the new smaller copies (mipmaps), so the whole display flashed dark. Two things prevent that:
+  // the smaller copies are drawn here on canvases, and there are two textures, so a new picture is uploaded
+  // to the hidden one and only shown at the next step, when it is certainly ready.
+  const screenLevels = [screenCv]
+  for (let w = 512; w >= 32; w /= 2) { const c = document.createElement('canvas'); c.width = w; c.height = w * 0.625; screenLevels.push(c) }
+  const screenTexs = [0, 1].map(() => {
+    const t = new THREE.CanvasTexture(screenCv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso
+    t.generateMipmaps = false; t.mipmaps = screenLevels
+    return t
+  })
+  const screenMat = new THREE.MeshBasicMaterial({ map: screenTexs[0], toneMapped: false, name: 'display' })
+  let screenKey = '', screenPending = null
   const tools = (profile.skills || ['figma', 'code', 'guitar']).slice(0, 3).map(s => '"' + String(s).toLowerCase() + '"').join(', ')
   const code = [
     'const portfolio = {',
@@ -183,8 +195,13 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
   const codeAll = code.join('\n')
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
   function drawScreen(t) {
-    const g = screenCv.getContext('2d'), w = 1024, h = 640
+    if (screenPending) { screenMat.map = screenPending; screenPending = null }
     const sc = pal.screen
+    const n = Math.min(Math.floor(t * 16) % (codeAll.length + 36), codeAll.length), cursor = Math.floor(t * 2) % 2 === 0
+    const key = [n, cursor, sc.wall].join()
+    if (key === screenKey) return
+    screenKey = key
+    const g = screenCv.getContext('2d'), w = 1024, h = 640
     const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, sc.wall[0]); bg.addColorStop(0.55, sc.wall[1]); bg.addColorStop(1, sc.wall[2])
     g.fillStyle = bg; g.fillRect(0, 0, w, h)
     g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, w, 30)
@@ -194,15 +211,23 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     g.fillStyle = sc.bar; rr(g, 130, 100, 764, 46, 16); g.fill(); g.fillRect(130, 130, 764, 16);
     ['#ff6b9a', '#ffd166', '#7be08a'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(160 + i * 28, 123, 8, 0, 7); g.fill() })
     g.fillStyle = sc.comment; g.font = '18px ui-monospace,Menlo,Consolas,monospace'; g.fillText('portfolio.js', 440, 129)
-    const n = Math.floor(t * 16) % (codeAll.length + 36), shown = codeAll.slice(0, Math.min(n, codeAll.length)).split('\n')
+    const shown = codeAll.slice(0, n).split('\n')
     g.font = '26px ui-monospace,Menlo,Consolas,monospace'
     shown.forEach((l, i) => {
       g.fillStyle = sc.lineNo; g.fillText(String(i + 1), 160, 200 + i * 38)
       g.fillStyle = l.startsWith('//') ? sc.comment : /"/.test(l) ? sc.string : sc.text
       g.fillText(l, 210, 200 + i * 38)
     })
-    if (Math.floor(t * 2) % 2 === 0) { const li = shown.length - 1; g.fillStyle = '#ffd166'; g.fillRect(210 + g.measureText(shown[li]).width + 3, 176 + li * 38, 13, 30) }
-    screenTex.needsUpdate = true
+    if (cursor) { const li = shown.length - 1; g.fillStyle = '#ffd166'; g.fillRect(210 + g.measureText(shown[li]).width + 3, 176 + li * 38, 13, 30) }
+    for (let i = 1; i < screenLevels.length; i++) {
+      const c = screenLevels[i], cg = c.getContext('2d'), from = screenLevels[i - 1]
+      cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over'; cg.drawImage(from, 0, 0, c.width, c.height)
+      // shrinking on a canvas dims thin light text; a second pass half a pixel over, keeping the lighter value, makes up for it
+      cg.globalAlpha = 0.6; cg.globalCompositeOperation = 'lighten'; cg.drawImage(from, 0.5, 0, c.width, c.height)
+    }
+    screenPending = screenTexs.find((x) => x !== screenMat.map)
+    screenPending.needsUpdate = true
+    renderer.initTexture(screenPending)
   }
   drawScreen(0)
 
@@ -222,7 +247,7 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     const hinge = new THREE.Group(); hinge.name = 'lid'; hinge.position.set(0, 0.0156, -0.1062); g.add(hinge)
     mesh(box(0.3097, 0.0045, 0.2124), al, 'lid_shell', hinge, 0, 0.0023, 0.1062)
     const bezel = mesh(new THREE.PlaneGeometry(0.3, 0.2), new THREE.MeshBasicMaterial({ color: 0x050507 }), 'bezel', hinge, 0, -0.0003, 0.1062); bezel.rotation.x = Math.PI / 2; bezel.castShadow = false
-    const scr = mesh(new THREE.PlaneGeometry(0.286, 0.1788), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false, name: 'display' }), 'display', hinge, 0, -0.0006, 0.1062); scr.rotation.x = Math.PI / 2; scr.castShadow = false
+    const scr = mesh(new THREE.PlaneGeometry(0.286, 0.1788), screenMat, 'display', hinge, 0, -0.0006, 0.1062); scr.rotation.x = Math.PI / 2; scr.castShadow = false
     hinge.rotation.x = -110 * Math.PI / 180
     const glow = new THREE.PointLight(pal.screen.wall[1], 0.5, 1.4, 2); screenGlow = glow; glow.position.set(0, 0.16, 0.18); g.add(glow)
     return g
@@ -911,6 +936,7 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
         m.dispose()
       })
     })
+    screenTexs.forEach((t) => t.dispose())
     if (scene.environment) scene.environment.dispose()
     pmrem.dispose()
     renderer.dispose()
