@@ -929,7 +929,8 @@ body {
 }
 
 .shots__main {
-  display: block;
+  display: flex;
+  align-items: flex-start;
   width: 100%;
   padding: 0;
   overflow: hidden;
@@ -944,6 +945,16 @@ body {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* a phone screenshot keeps a phone's width in the middle of the frame */
+.shots__main[data-phone] {
+  background: #dfe5f2;
+}
+
+.shots__main[data-phone] img {
+  width: 40%;
+  margin: 0 auto;
 }
 
 .shots__row {
@@ -1040,6 +1051,21 @@ body {
   }
 }
 
+/* phone screenshots are long: show them at phone width and scroll down */
+.shots__stage[data-phone] {
+  display: block;
+  margin: 0;
+  overflow: hidden auto;
+}
+
+.shots__stage[data-phone] img {
+  display: block;
+  position: static;
+  width: min(100%, 400px);
+  height: auto;
+  margin: 0 auto;
+}
+
 .shots__bar {
   display: flex;
   justify-content: center;
@@ -1050,7 +1076,7 @@ body {
 }
 
 .shots__bar span {
-  min-width: 130px;
+  min-width: 150px;
   text-align: center;
 }
 

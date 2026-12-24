@@ -137,6 +137,25 @@ export const experience = [
 // so the graph can draw it as a side branch at the right point in time.
 export const projects = [
   {
+    id: 'melodia',
+    title: 'Melodia',
+    after: 'msc',
+    year: '2026–ongoing',
+    summary:
+      'AI melody generator and MSc thesis: turns an audio clip into new melodies, with live in-browser pitch visualization and a FastAPI backend. Generation uses a conditional VAE fine-tuned with PPO on about 200 hours of piano.',
+    tech: ['Next.js', 'TypeScript', 'FastAPI', 'PyTorch'],
+    repo: 'https://github.com/mdsenelen/melody-generator-ai',
+    live: 'https://melody-generator-ai.vercel.app',
+    // files in public/projects: <file>.webp and <file>-small.webp; size is needed when it is not 1600 x 813
+    shots: [
+      { file: 'melodia-home', label: 'Home' },
+      { file: 'melodia-analyse', label: 'Analyse' },
+      { file: 'melodia-progressions', label: 'Progressions' },
+      { file: 'melodia-compose', label: 'Compose' },
+      { file: 'melodia-variants', label: 'Variants' },
+    ],
+  },
+  {
     id: 'opslens',
     featured: true,
     title: 'OpsLens',
@@ -147,30 +166,11 @@ export const projects = [
     tech: ['Next.js', 'TypeScript', 'Fastify', 'PostgreSQL', 'Zod', 'SSE', 'Playwright'],
     repo: 'https://github.com/mdsenelen/opslens',
     live: 'https://opslens-sigma.vercel.app',
-    // files in public/projects: <file>.webp and <file>-small.webp
     shots: [
       { file: 'opslens-fleet', label: 'Fleet' },
       { file: 'opslens-alerts', label: 'Alerts' },
       { file: 'opslens-deployments', label: 'Deployments' },
       { file: 'opslens-how-it-works', label: 'How it works' },
-    ],
-  },
-  {
-    id: 'melodia',
-    title: 'Melodia',
-    after: 'msc',
-    year: '2026–ongoing',
-    summary:
-      'AI melody generator and MSc thesis: turns an audio clip into new melodies, with live in-browser pitch visualization and a FastAPI backend. Generation uses a conditional VAE fine-tuned with PPO on about 200 hours of piano.',
-    tech: ['Next.js', 'TypeScript', 'FastAPI', 'PyTorch'],
-    repo: 'https://github.com/mdsenelen/melody-generator-ai',
-    live: 'https://melody-generator-ai.vercel.app',
-    shots: [
-      { file: 'melodia-home', label: 'Home' },
-      { file: 'melodia-analyse', label: 'Analyse' },
-      { file: 'melodia-progressions', label: 'Progressions' },
-      { file: 'melodia-compose', label: 'Compose' },
-      { file: 'melodia-variants', label: 'Variants' },
     ],
   },
   {
@@ -182,6 +182,20 @@ export const projects = [
     tech: ['React', 'TypeScript', 'Go', 'MySQL'],
     repo: 'https://github.com/mdsenelen/url-inspector-main',
     live: '',
+    shots: [
+      { file: 'url-inspector-home', label: 'Home', size: [1600, 1000] },
+      { file: 'url-inspector-sign-in-needed', label: 'Sign-in needed', size: [1600, 1000] },
+      { file: 'url-inspector-sign-up', label: 'Sign up', size: [1600, 1000] },
+      { file: 'url-inspector-sign-in', label: 'Sign in', size: [1600, 1000] },
+      { file: 'url-inspector-empty-history', label: 'Empty history', size: [1600, 1000] },
+      { file: 'url-inspector-history', label: 'History', size: [1600, 1133] },
+      { file: 'url-inspector-statuses', label: 'Statuses', size: [1600, 1000] },
+      { file: 'url-inspector-statistics', label: 'Statistics', size: [1600, 1409] },
+      { file: 'url-inspector-failed-page', label: 'Failed page', size: [1600, 1316] },
+      { file: 'url-inspector-phone-history', label: 'Phone: history', size: [780, 1980] },
+      { file: 'url-inspector-phone-statistics', label: 'Phone: statistics', size: [780, 2800] },
+      { file: 'url-inspector-not-found', label: 'Not found', size: [1600, 1000] },
+    ],
   },
   {
     id: 'als-prediction',
