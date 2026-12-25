@@ -193,6 +193,11 @@ export const projects = [
     tech: ['TypeScript', 'Node.js', 'Fastify', 'Zod', 'Gemini API', 'SSE'],
     repo: 'https://github.com/mdsenelen/ai-diff-review',
     live: '',
+    shots: [
+      { file: 'ai-diff-change', label: 'Code change' },
+      { file: 'ai-diff-findings', label: 'Problems found' },
+      { file: 'ai-diff-live', label: 'Live results' },
+    ],
   },
   {
     id: 'url-inspector',
