@@ -15,6 +15,8 @@ export default function Room() {
   const audioRef = useRef(null)
   const raysRef = useRef(null)
   const [desktopOpen, setDesktopOpen] = useState(false)
+  // the menu's Projects opens the desktop with its Projects window; the laptop opens it empty
+  const [desktopStart, setDesktopStart] = useState(null)
   const [projectsOpen, setProjectsOpen] = useState(false)
   const [projectDetails, setProjectDetails] = useState({})
   const [musicOpen, setMusicOpen] = useState(false)
@@ -27,7 +29,8 @@ export default function Room() {
     setDeskLook(id)
   }
 
-  const openDesktop = () => {
+  const openProjects = () => {
+    setDesktopStart('projects')
     setDesktopOpen(true)
     setTouched(true)
   }
@@ -37,7 +40,7 @@ export default function Room() {
     audioRef.current?.play().catch(() => undefined)
   }
   const menuItems = [
-    { label: 'Projects', onSelect: openDesktop },
+    { label: 'Projects', onSelect: openProjects },
     { label: 'Music', onSelect: tracks.length > 0 ? playMusic : null },
     { label: 'Medium', href: profile.mediumHref },
     { label: 'Lights on / off', onSelect: () => roomRef.current?.toggleNight() },
@@ -224,8 +227,12 @@ export default function Room() {
           projects={projects}
           experience={experience}
           lookId={deskLook}
+          startWith={desktopStart}
           onLook={chooseDeskLook}
-          onClose={() => setDesktopOpen(false)}
+          onClose={() => {
+            setDesktopOpen(false)
+            setDesktopStart(null)
+          }}
         />
       )}
     </div>

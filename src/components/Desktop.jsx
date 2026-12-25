@@ -146,8 +146,17 @@ const IRIDESCENCE = {
   night: { color: '#7c6bc9', brightness: 0.62, saturation: 0.8, contrast: 0.85 },
 }
 
-export default function Desktop({ profile, about, skills, projects, experience, lookId, onLook, onClose }) {
-  const [wins, setWins] = useState([])
+// where the nth opened window starts
+const placeWindow = (id, n, z) => {
+  // the wide Projects window (see .window--projects) must not run off a narrower screen
+  const width = id === 'projects' ? 720 : 440
+  const x = Math.max(12, Math.min(150 + n * 32, window.innerWidth - width - 12))
+  return { id, x, y: 88 + n * 28, z }
+}
+
+// startWith: id of a window that is already open when the desktop appears
+export default function Desktop({ profile, about, skills, projects, experience, lookId, startWith, onLook, onClose }) {
+  const [wins, setWins] = useState(() => (startWith ? [placeWindow(startWith, 0, 20)] : []))
   const topRef = useRef(20)
   const dragRef = useRef(null)
   const deskRef = useRef(null)
@@ -166,11 +175,7 @@ export default function Desktop({ profile, about, skills, projects, experience, 
         return ws.map((w) => (w.id === id ? { ...w, z: topRef.current } : w))
       }
       topRef.current += 1
-      const n = ws.length
-      // the wide Projects window (see .window--projects) must not run off a narrower screen
-      const width = id === 'projects' ? 720 : 440
-      const x = Math.max(12, Math.min(150 + n * 32, window.innerWidth - width - 12))
-      return [...ws, { id, x, y: 88 + n * 28, z: topRef.current }]
+      return [...ws, placeWindow(id, ws.length, topRef.current)]
     })
   }
 
