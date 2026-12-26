@@ -45,7 +45,8 @@ function drawSparkle(g, x, y, r, [cr, cg, cb], a) {
   g.fill()
 }
 
-export default function LanternRays({ apiRef }) {
+// hidden: something covers the room, so the beams and sparkles stop drawing
+export default function LanternRays({ apiRef, hidden }) {
   const rootRef = useRef(null)
   const sparkRef = useRef(null)
   const stateRef = useRef({ on: 0, spots: [] })
@@ -69,6 +70,7 @@ export default function LanternRays({ apiRef }) {
   }, [apiRef])
 
   useEffect(() => {
+    if (hidden) return undefined
     const canvas = sparkRef.current
     const g = canvas.getContext('2d')
     // reduced motion slows the sparkles down instead of freezing them
@@ -109,12 +111,13 @@ export default function LanternRays({ apiRef }) {
     }
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', fit) }
-  }, [])
+  }, [hidden])
 
   return (
     <div ref={rootRef} className="lantern-rays" aria-hidden="true" style={{ opacity: 0 }}>
       {tints.map((tint) => (
-        <div key={tint} className="lantern-rays__ray">
+        // display: none is what makes ParticleRays stop its own loop
+        <div key={tint} className="lantern-rays__ray" style={{ display: hidden ? 'none' : undefined }}>
           <ParticleRays
             color={tint}
             particleColor="#fff4dc"

@@ -428,6 +428,7 @@ const Iridescence = ({
 
     const onPointerMove = event => {
       const s = settingsRef.current;
+      if (s.paused) return;
       const { x, y } = locate(event);
       const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
       if (inside && s.mouseReact && !reduce && pointer.inside && s.stir > 0) {
@@ -447,7 +448,7 @@ const Iridescence = ({
 
     const onPointerDown = event => {
       const s = settingsRef.current;
-      if (!s.clickSwirl || reduce) return;
+      if (!s.clickSwirl || reduce || s.paused) return;
       const { x, y } = locate(event);
       if (x < 0 || x > 1 || y < 0 || y > 1) return;
       if (state.swirls.length >= MAX_SWIRLS) {

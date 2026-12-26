@@ -20,6 +20,8 @@ const ICONS = [
 
 // phones show windows as full-width sheets, so dragging is switched off there
 const SHEET_QUERY = '(max-width: 640px)'
+// on touch screens the wallpaper stands still behind an open window, so scrolling stays smooth
+const TOUCH_QUERY = '(pointer: coarse)'
 
 const TITLES = {
   projects: 'Projects',
@@ -182,6 +184,8 @@ export default function Desktop({ profile, about, skills, projects, experience, 
   const closeWin = (id) => setWins((ws) => ws.filter((w) => w.id !== id))
 
   const raise = (id) => {
+    // already on top: nothing to redraw, which matters when every scroll starts with a touch
+    if (wins.every((w) => w.id === id || w.z < wins.find((x) => x.id === id).z)) return
     topRef.current += 1
     const z = topRef.current
     setWins((ws) => ws.map((w) => (w.id === id ? { ...w, z } : w)))
@@ -204,7 +208,7 @@ export default function Desktop({ profile, about, skills, projects, experience, 
   return (
     <div ref={deskRef} className="desktop" data-look={look.id} role="dialog" aria-modal="true" aria-label="Desktop with projects and links">
       <div className="desktop__wallpaper" aria-hidden="true">
-        <Iridescence {...(IRIDESCENCE[look.id] || IRIDESCENCE.sky)} speed={0.35} scale={1.3} detail={7} amplitude={0.06} stir={0.35} sheen={0.25} />
+        <Iridescence {...(IRIDESCENCE[look.id] || IRIDESCENCE.sky)} speed={0.35} scale={1.3} detail={7} amplitude={0.06} stir={0.35} sheen={0.25} paused={wins.length > 0 && window.matchMedia(TOUCH_QUERY).matches} />
       </div>
       <DesktopSky hostRef={deskRef} palette={look.palette} />
       <LookPicker value={look.id} onChange={onLook} className="look-picker--desktop" />

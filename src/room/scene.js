@@ -916,6 +916,12 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
   }
   tick()
 
+  // nothing is drawn while something covers the whole room (the open desktop)
+  function setPaused(paused) {
+    cancelAnimationFrame(rafId)
+    if (!paused && !disposed) rafId = requestAnimationFrame(tick)
+  }
+
   /* ---------- teardown ---------- */
   function dispose() {
     disposed = true
@@ -953,5 +959,5 @@ export function createRoom({ container, links = {}, profile = {}, look, onOpenDe
     lookById(id).room.lanterns.forEach((c, i) => lamps[i]?.target.set(c))
   }
 
-  return { dispose, toggleNight, setLook, isNight: () => night, unfocus: () => setFocus(null) }
+  return { dispose, setPaused, toggleNight, setLook, isNight: () => night, unfocus: () => setFocus(null) }
 }

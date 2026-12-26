@@ -142,6 +142,11 @@ export default function Room() {
     }
   }, [])
 
+  // the desktop covers the room completely; drawing it anyway made scrolling lag on phones
+  useEffect(() => {
+    roomRef.current?.setPaused(desktopOpen)
+  }, [desktopOpen])
+
   return (
     <div className="room" data-look={ROOM_LOOK}>
       <div
@@ -150,7 +155,7 @@ export default function Room() {
         role="img"
         aria-label="A 3D room with a desk, a laptop that opens a desktop with projects, a guitar that opens a music player, sticky notes on a cork board and a window onto a garden."
       />
-      <LanternRays apiRef={raysRef} />
+      <LanternRays apiRef={raysRef} hidden={desktopOpen} />
       {!touched && (
         <p className="room__hint">
           <span className="room__hint-wide">laptop: desktop & projects · notebooks: Medium · guitar: music</span>
